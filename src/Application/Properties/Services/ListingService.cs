@@ -1,5 +1,8 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using StayHere.Application.AiAgent.Services;
+using StayHere.Application.Categories;
+using StayHere.Application.Categories.Services;
 using StayHere.Application.Common.Interfaces;
 using StayHere.Application.Properties.Models;
 using StayHere.Domain.Entities;
@@ -17,7 +20,10 @@ public class ListingService : IListingService
     private readonly IEmbeddingService _embeddingService;
     private readonly ICategoryRepository _categoryRepository;
     private readonly ISubcategoryRepository _subcategoryRepository;
+    private readonly IUnitTypeRepository _unitTypeRepository;
+    private readonly ClassificationResolver _classification;
     private readonly ILogger<ListingService> _logger;
+    private readonly string _platformPaybill;
 
     public ListingService(
         IListingRepository listingRepository,
@@ -26,7 +32,9 @@ public class ListingService : IListingService
         IEmbeddingService embeddingService,
         ICategoryRepository categoryRepository,
         ISubcategoryRepository subcategoryRepository,
-        ILogger<ListingService> logger)
+        IUnitTypeRepository unitTypeRepository,
+        ILogger<ListingService> logger,
+        IConfiguration configuration)
     {
         _listingRepository = listingRepository;
         _propertyRepository = propertyRepository;
@@ -34,7 +42,14 @@ public class ListingService : IListingService
         _embeddingService = embeddingService;
         _categoryRepository = categoryRepository;
         _subcategoryRepository = subcategoryRepository;
+        _unitTypeRepository = unitTypeRepository;
+        _classification = new ClassificationResolver(categoryRepository, subcategoryRepository, unitTypeRepository);
         _logger = logger;
+        // Same config key StkPushFunctions/C2bFunctions' MpesaOptions binds from - read
+        // directly here (rather than referencing PaymentsService's MpesaOptions type) since
+        // this is a different Function App/project and this is just a non-secret display
+        // value every paying tenant already sees on the M-Pesa prompt.
+        _platformPaybill = configuration["Mpesa:ShortCode"] ?? "174379";
     }
 
     private static List<string> NormalizeListingImages(IReadOnlyList<string>? images)
@@ -56,7 +71,6 @@ public class ListingService : IListingService
         if (property.OwnerId != ownerId)
             throw new UnauthorizedAccessException("You don't own this property");
 
-        var listingCode = await _listingRepository.GenerateListingCodeAsync();
         var location = request.Location ?? new LocationDto(
             property.Location.Country,
             property.Location.County,
@@ -75,11 +89,11 @@ public class ListingService : IListingService
             amenities = merged;
         }
 
+        var classification = await ResolveListingClassificationAsync(request.CategoryId, request.SubcategoryId, request.UnitTypeId, property);
         var listingTypeValue = ParseListingType(request.ListingType);
         var listing = new Listing
         {
             Id = Guid.NewGuid(),
-            ListingCode = listingCode,
             PropertyId = request.PropertyId,
             UnitNumber = request.UnitNumber,
             FloorNumber = request.FloorNumber,
@@ -87,7 +101,7 @@ public class ListingService : IListingService
             Description = request.Description,
             Price = request.Price,
             PriceCurrency = request.PriceCurrency ?? "KES",
-            PropertyType = ParsePropertyType(request.PropertyType),
+            PropertyType = await ResolvePropertyTypeAsync(request.PropertyType, classification, PropertyType.Apartment),
             ListingType = listingTypeValue,
             Tenure = ResolveTenureForCreate(listingTypeValue, request.Tenure),
             Bedrooms = request.Bedrooms,
@@ -116,13 +130,14 @@ public class ListingService : IListingService
             RatingCount = 0,
             IsFeatured = false,
             RecommendedScore = 0,
-            CategoryId = request.CategoryId,
-            SubcategoryId = request.SubcategoryId,
+            CategoryId = classification.CategoryId,
+            SubcategoryId = classification.SubcategoryId,
+            UnitTypeId = classification.UnitTypeId,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
 
-        await _listingRepository.CreateAsync(listing);
+        await _listingRepository.CreateWithGeneratedCodeAsync(listing, property.PropertyCode);
         await TryComputeAndPersistEmbeddingAsync(listing);
         return await MapToResponseAsync(listing, property);
     }
@@ -135,7 +150,6 @@ public class ListingService : IListingService
         if (property.OwnerId != ownerId)
             throw new UnauthorizedAccessException("You don't own this property");
 
-        var listingCode = await _listingRepository.GenerateListingCodeAsync();
         var location = request.Location ?? new LocationDto(
             property.Location.Country,
             property.Location.County,
@@ -152,11 +166,11 @@ public class ListingService : IListingService
             amenities = property.SharedAmenities.Union(amenities).ToList();
         }
 
+        var classification = await ResolveListingClassificationAsync(request.CategoryId, request.SubcategoryId, request.UnitTypeId, property);
         var listingTypeValue = ParseListingType(request.ListingType);
         var listing = new Listing
         {
             Id = Guid.NewGuid(),
-            ListingCode = listingCode,
             PropertyId = propertyId,
             UnitNumber = request.UnitNumber,
             FloorNumber = request.FloorNumber,
@@ -164,7 +178,7 @@ public class ListingService : IListingService
             Description = request.Description,
             Price = request.Price,
             PriceCurrency = request.PriceCurrency ?? "KES",
-            PropertyType = ParsePropertyType(request.PropertyType),
+            PropertyType = await ResolvePropertyTypeAsync(request.PropertyType, classification, PropertyType.Apartment),
             ListingType = listingTypeValue,
             Tenure = ResolveTenureForCreate(listingTypeValue, request.Tenure),
             Bedrooms = request.Bedrooms,
@@ -193,13 +207,14 @@ public class ListingService : IListingService
             RatingCount = 0,
             IsFeatured = false,
             RecommendedScore = 0,
-            CategoryId = request.CategoryId,
-            SubcategoryId = request.SubcategoryId,
+            CategoryId = classification.CategoryId,
+            SubcategoryId = classification.SubcategoryId,
+            UnitTypeId = classification.UnitTypeId,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
 
-        await _listingRepository.CreateAsync(listing);
+        await _listingRepository.CreateWithGeneratedCodeAsync(listing, property.PropertyCode);
         await TryComputeAndPersistEmbeddingAsync(listing);
         return await MapToResponseAsync(listing, property);
     }
@@ -339,6 +354,7 @@ public class ListingService : IListingService
             IsFeatured = request.IsFeatured,
             CategoryId = request.CategoryId,
             SubcategoryId = request.SubcategoryId,
+            UnitTypeId = request.UnitTypeId,
             Page = request.Page,
             PageSize = request.PageSize,
             SortBy = request.SortBy,
@@ -400,8 +416,17 @@ public class ListingService : IListingService
         if (request.Agent != null) listing.Agent = new PropertyContact(request.Agent.Name, request.Agent.Phone, request.Agent.Email);
         if (request.IsFeatured.HasValue) listing.IsFeatured = request.IsFeatured.Value;
         if (request.RecommendedScore.HasValue) listing.RecommendedScore = request.RecommendedScore.Value;
-        if (request.CategoryId.HasValue) listing.CategoryId = request.CategoryId.Value;
-        if (request.SubcategoryId.HasValue) listing.SubcategoryId = request.SubcategoryId.Value;
+        if (request.CategoryId.HasValue || request.SubcategoryId.HasValue || request.UnitTypeId.HasValue)
+        {
+            var parent = await _propertyRepository.GetByIdAsync(listing.PropertyId)
+                         ?? throw new ArgumentException("Property not found");
+            var classification = await ResolveListingClassificationAsync(request.CategoryId, request.SubcategoryId, request.UnitTypeId, parent);
+            listing.CategoryId = classification.CategoryId;
+            listing.SubcategoryId = classification.SubcategoryId;
+            listing.UnitTypeId = classification.UnitTypeId;
+            if (request.PropertyType == null)
+                listing.PropertyType = await ResolvePropertyTypeAsync(null, classification, listing.PropertyType);
+        }
         listing.UpdatedAt = DateTime.UtcNow;
 
         await TryComputeEmbeddingOnListingAsync(listing);
@@ -536,14 +561,8 @@ public class ListingService : IListingService
         property ??= await _propertyRepository.GetByIdAsync(listing.PropertyId);
         var terms = await _termsRepository.GetActiveByListingIdAsync(listing.Id);
 
-        string? categoryName = null;
-        string? subcategoryName = null;
-        if (listing.CategoryId.HasValue)
-            categoryName = (await _categoryRepository.GetByIdAsync(listing.CategoryId.Value))?.Name;
-        if (listing.SubcategoryId.HasValue)
-            subcategoryName = (await _subcategoryRepository.GetByIdAsync(listing.SubcategoryId.Value))?.Name;
-
-        return BuildResponseDto(listing, property, terms, categoryName, subcategoryName);
+        var names = await LoadClassificationNamesAsync(new[] { listing });
+        return BuildResponseDto(listing, property, terms, names, _platformPaybill);
     }
 
     private async Task<PaginatedResult<ListingResponseDto>> CreatePaginatedResponseAsync(
@@ -557,28 +576,14 @@ public class ListingService : IListingService
         var listingIds = list.Select(l => l.Id);
         var termsMap   = await _termsRepository.GetActiveByListingIdsAsync(listingIds);
 
-        // Fetch unique categories upfront (bounded by distinct category count, not listing count)
-        var catIds  = list.Where(l => l.CategoryId.HasValue).Select(l => l.CategoryId!.Value).Distinct().ToList();
-        var subIds  = list.Where(l => l.SubcategoryId.HasValue).Select(l => l.SubcategoryId!.Value).Distinct().ToList();
-        var catNames = new Dictionary<Guid, string>();
-        var subNames = new Dictionary<Guid, string>();
-        foreach (var cid in catIds)
-        {
-            var c = await _categoryRepository.GetByIdAsync(cid);
-            if (c != null) catNames[cid] = c.Name;
-        }
-        foreach (var sid in subIds)
-        {
-            var s = await _subcategoryRepository.GetByIdAsync(sid);
-            if (s != null) subNames[sid] = s.Name;
-        }
+        var names = await LoadClassificationNamesAsync(list);
 
         var items = list.Select(l => BuildResponseDto(
             l,
             properties.GetValueOrDefault(l.PropertyId),
             termsMap.GetValueOrDefault(l.Id),
-            l.CategoryId.HasValue    ? catNames.GetValueOrDefault(l.CategoryId.Value)    : null,
-            l.SubcategoryId.HasValue ? subNames.GetValueOrDefault(l.SubcategoryId.Value) : null
+            names,
+            _platformPaybill
         )).ToList();
 
         var totalPages = pageSize > 0 ? (int)Math.Ceiling(totalCount / (double)pageSize) : 1;
@@ -589,8 +594,8 @@ public class ListingService : IListingService
         Listing listing,
         Property? property,
         PropertyTerms? terms,
-        string? categoryName,
-        string? subcategoryName)
+        ClassificationNames names,
+        string platformPaybill)
     {
         var rules = property?.Rules.Select(r => new HouseRuleDto(r.Type, r.Description)).ToList()
                     ?? new List<HouseRuleDto>();
@@ -661,14 +666,80 @@ public class ListingService : IListingService
             Amenities: listing.Amenities,
             Rules: rules,
             Terms: terms != null ? MapToTermsDto(terms) : null,
-            Category: listing.CategoryId.HasValue && categoryName != null
-                ? new ListingCategoryDto(listing.CategoryId.Value, categoryName)
-                : null,
-            Subcategory: listing.SubcategoryId.HasValue && subcategoryName != null
-                ? new ListingCategoryDto(listing.SubcategoryId.Value, subcategoryName)
-                : null,
-            FloorPlan: MapToFloorPlanDto(listing.FloorPlan)
+            Category: names.Category(listing.CategoryId),
+            Subcategory: names.Subcategory(listing.SubcategoryId),
+            FloorPlan: MapToFloorPlanDto(listing.FloorPlan),
+            PaymentDetails: new ListingPaymentDetailsDto(
+                PlatformPaybill: platformPaybill,
+                AccountReference: listing.ListingCode
+            ),
+            UnitType: names.UnitType(listing.UnitTypeId)
         );
+    }
+
+    private sealed record ClassificationNames(
+        IReadOnlyDictionary<Guid, string> Categories,
+        IReadOnlyDictionary<Guid, string> Subcategories,
+        IReadOnlyDictionary<Guid, string> UnitTypes)
+    {
+        private static ListingCategoryDto? Lookup(IReadOnlyDictionary<Guid, string> map, Guid? id) =>
+            id.HasValue && map.TryGetValue(id.Value, out var name) ? new ListingCategoryDto(id.Value, name) : null;
+
+        public ListingCategoryDto? Category(Guid? id) => Lookup(Categories, id);
+        public ListingCategoryDto? Subcategory(Guid? id) => Lookup(Subcategories, id);
+        public ListingCategoryDto? UnitType(Guid? id) => Lookup(UnitTypes, id);
+    }
+
+    private async Task<ClassificationNames> LoadClassificationNamesAsync(IReadOnlyCollection<Listing> listings)
+    {
+        var cats = await _categoryRepository.GetByIdsAsync(listings.Where(l => l.CategoryId.HasValue).Select(l => l.CategoryId!.Value));
+        var subs = await _subcategoryRepository.GetByIdsAsync(listings.Where(l => l.SubcategoryId.HasValue).Select(l => l.SubcategoryId!.Value));
+        var units = await _unitTypeRepository.GetByIdsAsync(listings.Where(l => l.UnitTypeId.HasValue).Select(l => l.UnitTypeId!.Value));
+        return new ClassificationNames(
+            cats.ToDictionary(kv => kv.Key, kv => kv.Value.Name),
+            subs.ToDictionary(kv => kv.Key, kv => kv.Value.Name),
+            units.ToDictionary(kv => kv.Key, kv => kv.Value.Name));
+    }
+
+    /// <summary>
+    /// A classified property dictates its listings' category/subcategory - the listing only picks a unit
+    /// type within it (required when the subcategory has any). Sending a different category/subcategory
+    /// is rejected. An unclassified property leaves the full choice to the listing.
+    /// </summary>
+    private async Task<Classification> ResolveListingClassificationAsync(Guid? categoryId, Guid? subcategoryId, Guid? unitTypeId, Property property)
+    {
+        if (property.SubcategoryId.HasValue)
+        {
+            if ((subcategoryId.HasValue && subcategoryId != property.SubcategoryId) ||
+                (categoryId.HasValue && categoryId != property.CategoryId))
+                throw new ArgumentException("Listings inherit their property's category and subcategory; only the unit type can be chosen.");
+
+            try
+            {
+                return await _classification.ResolveAsync(
+                    new Classification(property.CategoryId, property.SubcategoryId, unitTypeId), requireUnitType: true);
+            }
+            catch (ArgumentException ex) when (ex.Message.StartsWith("Subcategory not found") || ex.Message.StartsWith("Category not found"))
+            {
+                // The property's own classification can point at a retired node - say where to fix it.
+                throw new ArgumentException("This property's category/subcategory is no longer active - update the property's classification first.");
+            }
+        }
+
+        var input = new Classification(categoryId, subcategoryId, unitTypeId);
+        return input.IsEmpty ? input : await _classification.ResolveAsync(input, requireUnitType: true);
+    }
+
+    /// <summary>An explicitly sent PropertyType wins (legacy clients); otherwise it's derived from the taxonomy.</summary>
+    private async Task<PropertyType> ResolvePropertyTypeAsync(string? requested, Classification classification, PropertyType fallback)
+    {
+        if (!string.IsNullOrWhiteSpace(requested) && Enum.TryParse<PropertyType>(requested, true, out var explicitType))
+            return explicitType;
+
+        var category = classification.CategoryId.HasValue ? await _categoryRepository.GetByIdAsync(classification.CategoryId.Value) : null;
+        var subcategory = classification.SubcategoryId.HasValue ? await _subcategoryRepository.GetByIdAsync(classification.SubcategoryId.Value) : null;
+        var unitType = classification.UnitTypeId.HasValue ? await _unitTypeRepository.GetByIdAsync(classification.UnitTypeId.Value) : null;
+        return PropertyTypeMapper.FromSlugs(category?.Slug, subcategory?.Slug, unitType?.Slug) ?? fallback;
     }
 
     private static ListingTermsDto MapToTermsDto(PropertyTerms terms) => new(

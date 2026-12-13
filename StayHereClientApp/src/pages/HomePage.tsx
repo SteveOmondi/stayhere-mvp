@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
-import { listingsApi, asListingArray, type Listing } from "../lib/api";
+import { listingsApi, staticApi, asListingArray, type Listing, type TaxonomyCategory } from "../lib/api";
 import { ListingCard } from "../components/ListingCard";
 import { GrainLayer, MarqueeStrip, Reveal, SectionHeading } from "../components/ui";
 import {
@@ -36,6 +36,30 @@ const PROPERTY_TYPES = [
   { label: "Offices",    icon: <IcoBuilding size={26} className="text-brand-gold" />,      count: "240+",   query: "Office" },
   { label: "AirBnBs",   icon: <IcoCalendar size={26} className="text-brand-teallight" />, count: "90+",    query: "AirBnB" },
 ];
+
+const CATEGORY_ICONS = [
+  <IcoBuilding size={26} className="text-brand-gold" />,
+  <IcoKey size={26} className="text-brand-teallight" />,
+  <IcoStar size={26} className="text-brand-gold" />,
+  <IcoBed size={26} className="text-brand-teallight" />,
+  <IcoCalendar size={26} className="text-brand-gold" />,
+  <IcoLocation size={26} className="text-brand-teallight" />,
+];
+
+type BrowseTile = { key: string; label: string; icon: React.ReactNode; count: string; href: string };
+
+/** Live taxonomy categories when available; the static free-text tiles are only a fallback. */
+function browseTiles(taxonomy: TaxonomyCategory[]): BrowseTile[] {
+  if (taxonomy.length === 0)
+    return PROPERTY_TYPES.map((pt) => ({ key: pt.label, label: pt.label, icon: pt.icon, count: pt.count, href: `/explore?q=${encodeURIComponent(pt.query)}` }));
+  return taxonomy.map((c, i) => ({
+    key: c.id,
+    label: c.name,
+    icon: CATEGORY_ICONS[i % CATEGORY_ICONS.length],
+    count: `${c.subcategories.length} types`,
+    href: `/explore?category=${encodeURIComponent(c.id)}`,
+  }));
+}
 
 const HOW_STEPS = [
   { num: "01", icon: <IcoSearch size={22} className="text-brand-gold" />,     title: "Search & Explore", desc: "Browse thousands of verified listings with AI-driven filters." },
@@ -482,6 +506,13 @@ export function HomePage() {
   const [recent,          setRecent]          = useState<Listing[]>([]);
   const [loadingFeatured, setLoadingFeatured] = useState(true);
   const [testimonialIdx,  setTestimonialIdx]  = useState(0);
+  const [taxonomy,        setTaxonomy]        = useState<TaxonomyCategory[]>([]);
+
+  useEffect(() => {
+    staticApi.taxonomy()
+      .then((t) => setTaxonomy(Array.isArray(t) ? t : []))
+      .catch(() => {/* falls back to static tiles */});
+  }, []);
 
   const { scrollY } = useScroll();
   useTransform(scrollY, [0, 600], [0, -30]);
@@ -520,12 +551,12 @@ export function HomePage() {
           tag="Property Categories"
         />
         <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          {PROPERTY_TYPES.map((pt, i) => (
-            <Reveal key={pt.label} delay={i * 0.07}>
+          {browseTiles(taxonomy).map((pt, i) => (
+            <Reveal key={pt.key} delay={Math.min(i, 6) * 0.07}>
               <motion.button
                 whileHover={{ y: -5, scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
-                onClick={() => navigate(`/explore?q=${encodeURIComponent(pt.query)}`)}
+                onClick={() => navigate(pt.href)}
                 className="group relative w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-brand-card py-7 px-3 text-center transition-all duration-300 hover:border-brand-gold/30 hover:shadow-glow-gold"
               >
                 <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-gradient-to-b from-brand-gold/[0.05] to-transparent" />

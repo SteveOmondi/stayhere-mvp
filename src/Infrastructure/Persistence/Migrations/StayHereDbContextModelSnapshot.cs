@@ -237,6 +237,10 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("Description")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -276,11 +280,13 @@ namespace StayHere.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DeletedAt");
+
                     b.HasIndex("IsActive");
 
                     b.HasIndex("Slug")
                         .IsUnique()
-                        .HasFilter("slug IS NOT NULL");
+                        .HasFilter("slug IS NOT NULL AND deleted_at IS NULL");
 
                     b.ToTable("categories", (string)null);
 
@@ -289,6 +295,7 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         {
                             Id = new Guid("11111111-1111-1111-1111-111111111111"),
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Apartment units for rent or sale",
                             IsActive = false,
                             Name = "Apartment",
@@ -300,6 +307,7 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         {
                             Id = new Guid("22222222-2222-2222-2222-222222222222"),
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Stand-alone houses for rent or sale",
                             IsActive = false,
                             Name = "House",
@@ -311,8 +319,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         {
                             Id = new Guid("a1000000-0000-0000-0000-000000000001"),
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Homes and living spaces",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Residential",
                             Slug = "residential",
                             SortOrder = 1,
@@ -322,8 +331,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         {
                             Id = new Guid("a1000000-0000-0000-0000-000000000002"),
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Spaces designed for administrative work, professional services, and desk operations",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Office",
                             Slug = "office",
                             SortOrder = 2,
@@ -333,8 +343,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         {
                             Id = new Guid("a1000000-0000-0000-0000-000000000003"),
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Spaces optimized for customer foot traffic, trading, displays, and sales",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Commercial & Retail",
                             Slug = "commercial-retail",
                             SortOrder = 3,
@@ -344,8 +355,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         {
                             Id = new Guid("a1000000-0000-0000-0000-000000000004"),
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Facilities dedicated to inventory storage, logistics, cold chains, and distribution",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Industrial & Storage",
                             Slug = "industrial-storage",
                             SortOrder = 4,
@@ -355,12 +367,145 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         {
                             Id = new Guid("a1000000-0000-0000-0000-000000000005"),
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Versatile, specialized, or hourly-rented commercial assets",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Flexible Spaces",
                             Slug = "flexible-spaces",
                             SortOrder = 5,
                             UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c2000000-0000-0000-0000-000000000001"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Houses, apartments, rooms and short-stay homes",
+                            IsActive = true,
+                            Name = "Residential Properties",
+                            Slug = "residential-properties",
+                            SortOrder = 1,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c2000000-0000-0000-0000-000000000002"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Residential, commercial, agricultural and industrial land",
+                            IsActive = true,
+                            Name = "Land & Plots",
+                            Slug = "land-and-plots",
+                            SortOrder = 2,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c2000000-0000-0000-0000-000000000003"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Shops, offices and business premises",
+                            IsActive = true,
+                            Name = "Commercial Properties & Business Spaces",
+                            Slug = "commercial-properties-and-business-spaces",
+                            SortOrder = 3,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c2000000-0000-0000-0000-000000000004"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Warehouses, go-downs and storage facilities",
+                            IsActive = true,
+                            Name = "Storage & Warehousing",
+                            Slug = "storage-and-warehousing",
+                            SortOrder = 4,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c2000000-0000-0000-0000-000000000005"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Factories, plants and workshops",
+                            IsActive = true,
+                            Name = "Industrial Properties",
+                            Slug = "industrial-properties",
+                            SortOrder = 5,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c2000000-0000-0000-0000-000000000006"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Hotels, lodges, resorts and short stays",
+                            IsActive = true,
+                            Name = "Hospitality & Accommodation",
+                            Slug = "hospitality-and-accommodation",
+                            SortOrder = 6,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c2000000-0000-0000-0000-000000000007"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Halls, gardens and conference venues",
+                            IsActive = true,
+                            Name = "Event & Function Spaces",
+                            Slug = "event-and-function-spaces",
+                            SortOrder = 7,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c2000000-0000-0000-0000-000000000008"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Established, operational farms - agricultural land for sale belongs under Land & Plots",
+                            IsActive = true,
+                            Name = "Agricultural Properties & Farms",
+                            Slug = "agricultural-properties-and-farms",
+                            SortOrder = 8,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c2000000-0000-0000-0000-000000000009"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Parking, garages and vehicle yards",
+                            IsActive = true,
+                            Name = "Parking & Vehicle Facilities",
+                            Slug = "parking-and-vehicle-facilities",
+                            SortOrder = 9,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c2000000-0000-0000-0000-000000000010"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Schools, colleges and training facilities",
+                            IsActive = true,
+                            Name = "Educational & Institutional Properties",
+                            Slug = "educational-and-institutional-properties",
+                            SortOrder = 10,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c2000000-0000-0000-0000-000000000011"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Hospitals, clinics and medical facilities",
+                            IsActive = true,
+                            Name = "Healthcare Properties",
+                            Slug = "healthcare-properties",
+                            SortOrder = 11,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("c2000000-0000-0000-0000-000000000012"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Sports, religious, recreational and other special-purpose properties",
+                            IsActive = true,
+                            Name = "Special-Purpose & Recreational Properties",
+                            Slug = "special-purpose-and-recreational-properties",
+                            SortOrder = 12,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
                 });
 
@@ -870,6 +1015,10 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("unit_number");
 
+                    b.Property<Guid?>("UnitTypeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_type_id");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -892,6 +1041,8 @@ namespace StayHere.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CaretakerId");
 
+                    b.HasIndex("CategoryId");
+
                     b.HasIndex("DeletedAt");
 
                     b.HasIndex("IsFeatured");
@@ -907,7 +1058,11 @@ namespace StayHere.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PropertyType");
 
+                    b.HasIndex("SubcategoryId");
+
                     b.HasIndex("Tenure");
+
+                    b.HasIndex("UnitTypeId");
 
                     b.ToTable("listings", (string)null);
                 });
@@ -1047,6 +1202,10 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("building_name");
 
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1094,6 +1253,10 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("images_structured");
 
+                    b.Property<Guid?>("SubcategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subcategory_id");
+
                     b.Property<int>("TotalFloors")
                         .HasColumnType("integer")
                         .HasColumnName("total_floors");
@@ -1112,12 +1275,16 @@ namespace StayHere.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CategoryId");
+
                     b.HasIndex("DeletedAt");
 
                     b.HasIndex("OwnerId");
 
                     b.HasIndex("PropertyCode")
                         .IsUnique();
+
+                    b.HasIndex("SubcategoryId");
 
                     b.ToTable("properties", (string)null);
 
@@ -1376,6 +1543,11 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("AccountReferenceSent")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("account_reference_sent");
+
                     b.Property<decimal>("Amount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -1416,6 +1588,15 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("invoice_number");
 
+                    b.Property<string>("ListingCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("listing_code");
+
+                    b.Property<Guid?>("ListingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("listing_id");
+
                     b.Property<string>("MerchantRequestId")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -1455,6 +1636,10 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("org_account_balance");
+
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
 
                     b.Property<string>("PayerFirstName")
                         .HasMaxLength(100)
@@ -1514,11 +1699,15 @@ namespace StayHere.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BillRefNumber");
 
+                    b.HasIndex("ListingId");
+
                     b.HasIndex("MpesaCheckoutRequestId");
 
                     b.HasIndex("MpesaTransactionId")
                         .IsUnique()
                         .HasFilter("mpesa_transaction_id IS NOT NULL");
+
+                    b.HasIndex("OwnerId");
 
                     b.HasIndex("ShortStayBookingId");
 
@@ -1720,6 +1909,10 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("Description")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -1765,6 +1958,8 @@ namespace StayHere.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Country");
 
+                    b.HasIndex("DeletedAt");
+
                     b.HasIndex("IsActive");
 
                     b.HasIndex("Country", "City");
@@ -1779,8 +1974,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Open-plan unit combining living, sleeping, and kitchenette",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Studio Apartment",
                             Slug = "studio-apartment",
                             SortOrder = 1,
@@ -1793,8 +1989,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Compact unit with shared or integrated basic facilities",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Bedsitter / Single Room",
                             Slug = "bedsitter-single-room",
                             SortOrder = 2,
@@ -1807,8 +2004,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "1 enclosed bedroom + living area",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "1-Bedroom Apartment",
                             Slug = "1-bedroom-apartment",
                             SortOrder = 3,
@@ -1821,8 +2019,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "2 enclosed bedrooms + living area",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "2-Bedroom Apartment",
                             Slug = "2-bedroom-apartment",
                             SortOrder = 4,
@@ -1835,8 +2034,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "3 or more enclosed bedrooms",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "3+ Bedroom Apartment",
                             Slug = "3-plus-bedroom-apartment",
                             SortOrder = 5,
@@ -1849,8 +2049,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Top-floor luxury unit with custom layout or terrace",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Penthouse",
                             Slug = "penthouse",
                             SortOrder = 6,
@@ -1863,8 +2064,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Single-story standalone house",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Bungalow",
                             Slug = "bungalow",
                             SortOrder = 7,
@@ -1877,8 +2079,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Two-story residential unit, often in a compound or town block",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Maisonette",
                             Slug = "maisonette",
                             SortOrder = 8,
@@ -1891,8 +2094,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Multi-story attached or detached family home",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Townhouse / Villa",
                             Slug = "townhouse-villa",
                             SortOrder = 9,
@@ -1905,8 +2109,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Enclosed, dedicated workspace for a team or business",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Private Office Suite",
                             Slug = "private-office-suite",
                             SortOrder = 1,
@@ -1919,8 +2124,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Full or partial open floor plate for custom fit-out",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Open-Plan Office Floor",
                             Slug = "open-plan-office-floor",
                             SortOrder = 2,
@@ -1933,8 +2139,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Dedicated desk or hot-desk space",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Shared Workspace / Co-Working Desk",
                             Slug = "shared-workspace-co-working-desk",
                             SortOrder = 3,
@@ -1947,8 +2154,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Bookable collaborative rooms or boardrooms",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Meeting & Conference Room",
                             Slug = "meeting-conference-room",
                             SortOrder = 4,
@@ -1961,8 +2169,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Street-facing or prime lobby commercial store",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Ground-Floor Shop",
                             Slug = "ground-floor-shop",
                             SortOrder = 1,
@@ -1975,8 +2184,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Small-footprint retail pod or market stall",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Stall / Kiosk",
                             Slug = "stall-kiosk",
                             SortOrder = 2,
@@ -1989,8 +2199,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Large open display space for vehicles, furniture, or heavy inventory",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Showroom",
                             Slug = "showroom",
                             SortOrder = 3,
@@ -2003,8 +2214,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Multi-tenant commercial complex or shopping arcade block",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Commercial Building / Arcade",
                             Slug = "commercial-building-arcade",
                             SortOrder = 4,
@@ -2017,8 +2229,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Large industrial space for logistics, general storage, or light manufacturing",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Go-Down / Warehouse",
                             Slug = "go-down-warehouse",
                             SortOrder = 1,
@@ -2031,8 +2244,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Small-to-medium lock-up unit for general or personal inventory",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Store Room / Self-Storage",
                             Slug = "store-room-self-storage",
                             SortOrder = 2,
@@ -2045,8 +2259,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Temperature-controlled facility for perishables and pharmaceuticals",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Refrigerated Storage / Cold Room",
                             Slug = "refrigerated-storage-cold-room",
                             SortOrder = 3,
@@ -2059,8 +2274,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Specialized storage compliant with dangerous goods handling",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Hazardous Materials (HazMat) Unit",
                             Slug = "hazmat-unit",
                             SortOrder = 4,
@@ -2073,8 +2289,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Customs-controlled secure storage",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Bonded Warehouse",
                             Slug = "bonded-warehouse",
                             SortOrder = 5,
@@ -2087,8 +2304,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Banquet halls, event grounds, and pop-up venues",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Event & Function Space",
                             Slug = "event-function-space",
                             SortOrder = 1,
@@ -2101,8 +2319,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Delivery-only commercial cooking facility",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Cloud Kitchen",
                             Slug = "cloud-kitchen",
                             SortOrder = 2,
@@ -2115,8 +2334,9 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Fulfillment-only mini-hub for rapid e-commerce/grocery delivery",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Dark Store",
                             Slug = "dark-store",
                             SortOrder = 3,
@@ -2129,12 +2349,1495 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                             City = "",
                             Country = "",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DeletedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Rented vehicle parking slot or private lock-up garage",
-                            IsActive = true,
+                            IsActive = false,
                             Name = "Parking Bay & Garage",
                             Slug = "parking-bay-garage",
                             SortOrder = 4,
                             UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000101"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000001"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Apartments",
+                            Slug = "apartments",
+                            SortOrder = 1,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000102"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000001"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Houses",
+                            Slug = "houses",
+                            SortOrder = 2,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000103"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000001"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Rooms & Shared Accommodation",
+                            Slug = "rooms-and-shared-accommodation",
+                            SortOrder = 3,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000104"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000001"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Short-Stay Residential",
+                            Slug = "short-stay-residential",
+                            SortOrder = 4,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000201"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000002"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Residential plots",
+                            Slug = "residential-plots",
+                            SortOrder = 1,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000202"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000002"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Commercial land",
+                            Slug = "commercial-land",
+                            SortOrder = 2,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000203"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000002"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Agricultural land",
+                            Slug = "agricultural-land",
+                            SortOrder = 3,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000204"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000002"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Industrial land",
+                            Slug = "industrial-land",
+                            SortOrder = 4,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000205"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000002"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Beachfront and recreational land",
+                            Slug = "beachfront-and-recreational-land",
+                            SortOrder = 5,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000206"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000002"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Undeveloped / raw land",
+                            Slug = "undeveloped-raw-land",
+                            SortOrder = 6,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000301"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000003"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Shops and Retail",
+                            Slug = "shops-and-retail",
+                            SortOrder = 1,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000302"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000003"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Office Spaces",
+                            Slug = "office-spaces",
+                            SortOrder = 2,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000303"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000003"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Business Premises",
+                            Slug = "business-premises",
+                            SortOrder = 3,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000401"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000004"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Warehouses / Go-downs",
+                            Slug = "warehouses-go-downs",
+                            SortOrder = 1,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000402"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000004"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "General storage units",
+                            Slug = "general-storage-units",
+                            SortOrder = 2,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000403"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000004"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Self-storage units",
+                            Slug = "self-storage-units",
+                            SortOrder = 3,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000404"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000004"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Cold storage facilities",
+                            Slug = "cold-storage-facilities",
+                            SortOrder = 4,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000405"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000004"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Freezer storage facilities",
+                            Slug = "freezer-storage-facilities",
+                            SortOrder = 5,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000406"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000004"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Refrigerated warehouses",
+                            Slug = "refrigerated-warehouses",
+                            SortOrder = 6,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000407"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000004"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Grain storage facilities",
+                            Slug = "grain-storage-facilities",
+                            SortOrder = 7,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000408"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000004"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Document and archive storage",
+                            Slug = "document-and-archive-storage",
+                            SortOrder = 8,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000409"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000004"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Container storage yards",
+                            Slug = "container-storage-yards",
+                            SortOrder = 9,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000410"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000004"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Building material storage yards",
+                            Slug = "building-material-storage-yards",
+                            SortOrder = 10,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000411"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000004"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Agricultural produce storage",
+                            Slug = "agricultural-produce-storage",
+                            SortOrder = 11,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000412"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000004"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Distribution centres",
+                            Slug = "distribution-centres",
+                            SortOrder = 12,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000501"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000005"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Factories",
+                            Slug = "factories",
+                            SortOrder = 1,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000502"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000005"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Manufacturing plants",
+                            Slug = "manufacturing-plants",
+                            SortOrder = 2,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000503"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000005"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Processing plants",
+                            Slug = "processing-plants",
+                            SortOrder = 3,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000504"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000005"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Industrial workshops",
+                            Slug = "industrial-workshops",
+                            SortOrder = 4,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000505"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000005"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Mechanical workshops",
+                            Slug = "mechanical-workshops",
+                            SortOrder = 5,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000506"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000005"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Welding and fabrication workshops",
+                            Slug = "welding-and-fabrication-workshops",
+                            SortOrder = 6,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000507"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000005"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Carpentry workshops",
+                            Slug = "carpentry-workshops",
+                            SortOrder = 7,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000508"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000005"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Industrial sheds",
+                            Slug = "industrial-sheds",
+                            SortOrder = 8,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000509"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000005"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Industrial parks",
+                            Slug = "industrial-parks",
+                            SortOrder = 9,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000510"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000005"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Production facilities",
+                            Slug = "production-facilities",
+                            SortOrder = 10,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000511"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000005"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Assembly plants",
+                            Slug = "assembly-plants",
+                            SortOrder = 11,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000512"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000005"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Industrial yards",
+                            Slug = "industrial-yards",
+                            SortOrder = 12,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000601"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000006"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Hotels",
+                            Slug = "hotels",
+                            SortOrder = 1,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000602"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000006"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Motels",
+                            Slug = "motels",
+                            SortOrder = 2,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000603"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000006"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Guest houses",
+                            Slug = "guest-houses",
+                            SortOrder = 3,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000604"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000006"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Lodges",
+                            Slug = "lodges",
+                            SortOrder = 4,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000605"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000006"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Safari lodges",
+                            Slug = "safari-lodges",
+                            SortOrder = 5,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000606"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000006"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Resorts",
+                            Slug = "resorts",
+                            SortOrder = 6,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000607"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000006"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Beach resorts",
+                            Slug = "beach-resorts",
+                            SortOrder = 7,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000608"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000006"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Holiday cottages",
+                            Slug = "holiday-cottages",
+                            SortOrder = 8,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000609"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000006"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Bed and breakfasts",
+                            Slug = "bed-and-breakfasts",
+                            SortOrder = 9,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000610"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000006"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Backpacker hostels",
+                            Slug = "backpacker-hostels",
+                            SortOrder = 10,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000611"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000006"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Serviced accommodation",
+                            Slug = "serviced-accommodation",
+                            SortOrder = 11,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000612"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000006"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Camping and glamping facilities",
+                            Slug = "camping-and-glamping-facilities",
+                            SortOrder = 12,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000701"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000007"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Wedding venues",
+                            Slug = "wedding-venues",
+                            SortOrder = 1,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000702"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000007"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Wedding gardens",
+                            Slug = "wedding-gardens",
+                            SortOrder = 2,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000703"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000007"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Conference halls",
+                            Slug = "conference-halls",
+                            SortOrder = 3,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000704"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000007"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Function halls",
+                            Slug = "function-halls",
+                            SortOrder = 4,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000705"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000007"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Banquet halls",
+                            Slug = "banquet-halls",
+                            SortOrder = 5,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000706"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000007"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Community halls",
+                            Slug = "community-halls",
+                            SortOrder = 6,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000707"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000007"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Meeting rooms",
+                            Slug = "meeting-rooms",
+                            SortOrder = 7,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000708"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000007"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Training halls",
+                            Slug = "training-halls",
+                            SortOrder = 8,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000709"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000007"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Party venues",
+                            Slug = "party-venues",
+                            SortOrder = 9,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000710"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000007"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Outdoor event grounds",
+                            Slug = "outdoor-event-grounds",
+                            SortOrder = 10,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000711"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000007"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Rooftop event spaces",
+                            Slug = "rooftop-event-spaces",
+                            SortOrder = 11,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000712"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000007"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Exhibition spaces",
+                            Slug = "exhibition-spaces",
+                            SortOrder = 12,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000713"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000007"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Concert and entertainment venues",
+                            Slug = "concert-and-entertainment-venues",
+                            SortOrder = 13,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000801"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000008"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Dairy farms",
+                            Slug = "dairy-farms",
+                            SortOrder = 1,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000802"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000008"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Poultry farms",
+                            Slug = "poultry-farms",
+                            SortOrder = 2,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000803"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000008"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Livestock farms",
+                            Slug = "livestock-farms",
+                            SortOrder = 3,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000804"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000008"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Ranches",
+                            Slug = "ranches",
+                            SortOrder = 4,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000805"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000008"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Crop farms",
+                            Slug = "crop-farms",
+                            SortOrder = 5,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000806"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000008"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Horticultural farms",
+                            Slug = "horticultural-farms",
+                            SortOrder = 6,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000807"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000008"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Greenhouses",
+                            Slug = "greenhouses",
+                            SortOrder = 7,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000808"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000008"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Fish farms",
+                            Slug = "fish-farms",
+                            SortOrder = 8,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000809"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000008"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Irrigated farms",
+                            Slug = "irrigated-farms",
+                            SortOrder = 9,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000810"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000008"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Orchards",
+                            Slug = "orchards",
+                            SortOrder = 10,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000811"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000008"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Farmhouses",
+                            Slug = "farmhouses",
+                            SortOrder = 11,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000812"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000008"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Agricultural sheds",
+                            Slug = "agricultural-sheds",
+                            SortOrder = 12,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000813"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000008"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Farm storage facilities",
+                            Slug = "farm-storage-facilities",
+                            SortOrder = 13,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000901"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000009"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Residential parking bays",
+                            Slug = "residential-parking-bays",
+                            SortOrder = 1,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000902"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000009"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Commercial parking bays",
+                            Slug = "commercial-parking-bays",
+                            SortOrder = 2,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000903"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000009"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Basement parking",
+                            Slug = "basement-parking",
+                            SortOrder = 3,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000904"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000009"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Open-air parking",
+                            Slug = "open-air-parking",
+                            SortOrder = 4,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000905"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000009"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Covered parking",
+                            Slug = "covered-parking",
+                            SortOrder = 5,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000906"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000009"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Garages",
+                            Slug = "garages",
+                            SortOrder = 6,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000907"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000009"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Truck parking yards",
+                            Slug = "truck-parking-yards",
+                            SortOrder = 7,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000908"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000009"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Bus parking yards",
+                            Slug = "bus-parking-yards",
+                            SortOrder = 8,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000909"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000009"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Container truck yards",
+                            Slug = "container-truck-yards",
+                            SortOrder = 9,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000910"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000009"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Vehicle storage facilities",
+                            Slug = "vehicle-storage-facilities",
+                            SortOrder = 10,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000911"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000009"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Car wash premises",
+                            Slug = "car-wash-premises",
+                            SortOrder = 11,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000000912"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000009"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Vehicle service centres",
+                            Slug = "vehicle-service-centres",
+                            SortOrder = 12,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001001"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000010"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Nursery schools",
+                            Slug = "nursery-schools",
+                            SortOrder = 1,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001002"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000010"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Daycare centres",
+                            Slug = "daycare-centres",
+                            SortOrder = 2,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001003"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000010"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Primary schools",
+                            Slug = "primary-schools",
+                            SortOrder = 3,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001004"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000010"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Secondary schools",
+                            Slug = "secondary-schools",
+                            SortOrder = 4,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001005"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000010"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "International schools",
+                            Slug = "international-schools",
+                            SortOrder = 5,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001006"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000010"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Colleges",
+                            Slug = "colleges",
+                            SortOrder = 6,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001007"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000010"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Universities",
+                            Slug = "universities",
+                            SortOrder = 7,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001008"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000010"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Technical training centres",
+                            Slug = "technical-training-centres",
+                            SortOrder = 8,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001009"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000010"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Vocational institutions",
+                            Slug = "vocational-institutions",
+                            SortOrder = 9,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001010"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000010"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Student hostels",
+                            Slug = "student-hostels",
+                            SortOrder = 10,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001011"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000010"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Tuition centres",
+                            Slug = "tuition-centres",
+                            SortOrder = 11,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001012"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000010"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Training facilities",
+                            Slug = "training-facilities",
+                            SortOrder = 12,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001101"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000011"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Hospitals",
+                            Slug = "hospitals",
+                            SortOrder = 1,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001102"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000011"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Medical centres",
+                            Slug = "medical-centres",
+                            SortOrder = 2,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001103"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000011"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Clinics",
+                            Slug = "clinics",
+                            SortOrder = 3,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001104"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000011"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Dental clinics",
+                            Slug = "dental-clinics",
+                            SortOrder = 4,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001105"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000011"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Maternity facilities",
+                            Slug = "maternity-facilities",
+                            SortOrder = 5,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001106"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000011"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Diagnostic centres",
+                            Slug = "diagnostic-centres",
+                            SortOrder = 6,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001107"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000011"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Medical laboratories",
+                            Slug = "medical-laboratories",
+                            SortOrder = 7,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001108"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000011"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Pharmacies",
+                            Slug = "pharmacies",
+                            SortOrder = 8,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001109"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000011"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Rehabilitation centres",
+                            Slug = "rehabilitation-centres",
+                            SortOrder = 9,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001110"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000011"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Nursing homes",
+                            Slug = "nursing-homes",
+                            SortOrder = 10,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001111"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000011"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Medical office suites",
+                            Slug = "medical-office-suites",
+                            SortOrder = 11,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001201"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000012"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Sports facilities",
+                            Slug = "sports-facilities",
+                            SortOrder = 1,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001202"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000012"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Religious properties",
+                            Slug = "religious-properties",
+                            SortOrder = 2,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001203"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000012"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Recreational facilities",
+                            Slug = "recreational-facilities",
+                            SortOrder = 3,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("d2000000-0000-0000-0000-000000001204"),
+                            CategoryId = new Guid("c2000000-0000-0000-0000-000000000012"),
+                            City = "",
+                            Country = "",
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Other special-purpose properties",
+                            Slug = "other-special-purpose-properties",
+                            SortOrder = 4,
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
                 });
 
@@ -2209,6 +3912,1120 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         .HasFilter("status NOT IN ('Cancelled', 'Rejected')");
 
                     b.ToTable("tenant_applications", (string)null);
+                });
+
+            modelBuilder.Entity("StayHere.Domain.Entities.UnitType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("IconUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("icon_url");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Slug")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("slug");
+
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sort_order");
+
+                    b.Property<Guid>("SubcategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subcategory_id");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeletedAt");
+
+                    b.HasIndex("IsActive");
+
+                    b.HasIndex("SubcategoryId");
+
+                    b.ToTable("unit_types", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010101"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Bedsitters",
+                            Slug = "bedsitters",
+                            SortOrder = 1,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000101"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010102"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Studios",
+                            Slug = "studios",
+                            SortOrder = 2,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000101"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010103"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "1-bedroom apartments",
+                            Slug = "1-bedroom-apartments",
+                            SortOrder = 3,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000101"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010104"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "2-bedroom apartments",
+                            Slug = "2-bedroom-apartments",
+                            SortOrder = 4,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000101"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010105"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "3-bedroom apartments",
+                            Slug = "3-bedroom-apartments",
+                            SortOrder = 5,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000101"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010106"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "4+ bedroom apartments",
+                            Slug = "4-plus-bedroom-apartments",
+                            SortOrder = 6,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000101"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010107"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Penthouses",
+                            Slug = "penthouses",
+                            SortOrder = 7,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000101"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010108"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Duplex apartments",
+                            Slug = "duplex-apartments",
+                            SortOrder = 8,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000101"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010201"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Bungalows",
+                            Slug = "bungalows",
+                            SortOrder = 1,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000102"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010202"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Maisonettes",
+                            Slug = "maisonettes",
+                            SortOrder = 2,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000102"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010203"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Townhouses",
+                            Slug = "townhouses",
+                            SortOrder = 3,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000102"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010204"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Villas",
+                            Slug = "villas",
+                            SortOrder = 4,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000102"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010205"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Mansions",
+                            Slug = "mansions",
+                            SortOrder = 5,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000102"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010206"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Detached houses",
+                            Slug = "detached-houses",
+                            SortOrder = 6,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000102"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010207"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Semi-detached houses",
+                            Slug = "semi-detached-houses",
+                            SortOrder = 7,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000102"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010208"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Duplex houses",
+                            Slug = "duplex-houses",
+                            SortOrder = 8,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000102"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010301"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Single rooms",
+                            Slug = "single-rooms",
+                            SortOrder = 1,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000103"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010302"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Bedsitters",
+                            Slug = "bedsitters",
+                            SortOrder = 2,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000103"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010303"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Shared rooms",
+                            Slug = "shared-rooms",
+                            SortOrder = 3,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000103"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010304"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Hostels",
+                            Slug = "hostels",
+                            SortOrder = 4,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000103"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010305"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Student accommodation",
+                            Slug = "student-accommodation",
+                            SortOrder = 5,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000103"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010306"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Staff quarters / DSQs",
+                            Slug = "staff-quarters-dsqs",
+                            SortOrder = 6,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000103"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010401"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Furnished apartments",
+                            Slug = "furnished-apartments",
+                            SortOrder = 1,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000104"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010402"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Airbnb homes",
+                            Slug = "airbnb-homes",
+                            SortOrder = 2,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000104"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010403"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Holiday homes",
+                            Slug = "holiday-homes",
+                            SortOrder = 3,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000104"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010404"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Serviced apartments",
+                            Slug = "serviced-apartments",
+                            SortOrder = 4,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000104"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000010405"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Guest houses",
+                            Slug = "guest-houses",
+                            SortOrder = 5,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000104"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020101"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "50 × 100 plots",
+                            Slug = "50-x-100-plots",
+                            SortOrder = 1,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000201"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020102"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "40 × 80 plots",
+                            Slug = "40-x-80-plots",
+                            SortOrder = 2,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000201"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020103"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "1/8 acre plots",
+                            Slug = "1-8-acre-plots",
+                            SortOrder = 3,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000201"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020104"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "1/4 acre plots",
+                            Slug = "1-4-acre-plots",
+                            SortOrder = 4,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000201"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020105"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "1/2 acre plots",
+                            Slug = "1-2-acre-plots",
+                            SortOrder = 5,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000201"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020106"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "1 acre plots",
+                            Slug = "1-acre-plots",
+                            SortOrder = 6,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000201"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020201"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Retail development plots",
+                            Slug = "retail-development-plots",
+                            SortOrder = 1,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000202"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020202"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Office development plots",
+                            Slug = "office-development-plots",
+                            SortOrder = 2,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000202"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020203"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Shopping centre plots",
+                            Slug = "shopping-centre-plots",
+                            SortOrder = 3,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000202"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020204"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Mixed-use plots",
+                            Slug = "mixed-use-plots",
+                            SortOrder = 4,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000202"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020301"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Farmland",
+                            Slug = "farmland",
+                            SortOrder = 1,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000203"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020302"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Ranches",
+                            Slug = "ranches",
+                            SortOrder = 2,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000203"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020303"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Dairy farming land",
+                            Slug = "dairy-farming-land",
+                            SortOrder = 3,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000203"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020304"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Livestock grazing land",
+                            Slug = "livestock-grazing-land",
+                            SortOrder = 4,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000203"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020305"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Horticultural farms",
+                            Slug = "horticultural-farms",
+                            SortOrder = 5,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000203"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020306"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Greenhouse farming land",
+                            Slug = "greenhouse-farming-land",
+                            SortOrder = 6,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000203"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020307"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Tea and coffee farms",
+                            Slug = "tea-and-coffee-farms",
+                            SortOrder = 7,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000203"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020401"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Factory plots",
+                            Slug = "factory-plots",
+                            SortOrder = 1,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000204"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020402"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Warehouse plots",
+                            Slug = "warehouse-plots",
+                            SortOrder = 2,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000204"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000020403"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Industrial plots",
+                            Slug = "industrial-plots",
+                            SortOrder = 3,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000204"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030101"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Retail shops",
+                            Slug = "retail-shops",
+                            SortOrder = 1,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000301"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030102"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Street-front shops",
+                            Slug = "street-front-shops",
+                            SortOrder = 2,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000301"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030103"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Shopping stalls",
+                            Slug = "shopping-stalls",
+                            SortOrder = 3,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000301"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030104"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Kiosks",
+                            Slug = "kiosks",
+                            SortOrder = 4,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000301"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030105"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Showrooms",
+                            Slug = "showrooms",
+                            SortOrder = 5,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000301"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030106"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Supermarket spaces",
+                            Slug = "supermarket-spaces",
+                            SortOrder = 6,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000301"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030107"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Shopping complexes",
+                            Slug = "shopping-complexes",
+                            SortOrder = 7,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000301"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030108"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Shopping malls",
+                            Slug = "shopping-malls",
+                            SortOrder = 8,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000301"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030109"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Plazas",
+                            Slug = "plazas",
+                            SortOrder = 9,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000301"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030201"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Private offices",
+                            Slug = "private-offices",
+                            SortOrder = 1,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000302"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030202"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Shared offices",
+                            Slug = "shared-offices",
+                            SortOrder = 2,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000302"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030203"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Co-working spaces",
+                            Slug = "co-working-spaces",
+                            SortOrder = 3,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000302"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030204"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Serviced offices",
+                            Slug = "serviced-offices",
+                            SortOrder = 4,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000302"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030205"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Executive offices",
+                            Slug = "executive-offices",
+                            SortOrder = 5,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000302"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030206"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Entire office floors",
+                            Slug = "entire-office-floors",
+                            SortOrder = 6,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000302"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030207"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Business centres",
+                            Slug = "business-centres",
+                            SortOrder = 7,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000302"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030208"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Meeting rooms",
+                            Slug = "meeting-rooms",
+                            SortOrder = 8,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000302"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030301"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Restaurants",
+                            Slug = "restaurants",
+                            SortOrder = 1,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000303"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030302"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Cafes",
+                            Slug = "cafes",
+                            SortOrder = 2,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000303"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030303"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Bars and lounges",
+                            Slug = "bars-and-lounges",
+                            SortOrder = 3,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000303"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030304"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Butcheries",
+                            Slug = "butcheries",
+                            SortOrder = 4,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000303"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030305"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Bakeries",
+                            Slug = "bakeries",
+                            SortOrder = 5,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000303"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030306"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Salons and barbershops",
+                            Slug = "salons-and-barbershops",
+                            SortOrder = 6,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000303"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030307"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Spas",
+                            Slug = "spas",
+                            SortOrder = 7,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000303"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030308"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Laundries",
+                            Slug = "laundries",
+                            SortOrder = 8,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000303"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030309"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Commercial kitchens",
+                            Slug = "commercial-kitchens",
+                            SortOrder = 9,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000303"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000030310"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Petrol stations",
+                            Slug = "petrol-stations",
+                            SortOrder = 10,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000000303"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120101"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Football pitches",
+                            Slug = "football-pitches",
+                            SortOrder = 1,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001201"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120102"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Basketball courts",
+                            Slug = "basketball-courts",
+                            SortOrder = 2,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001201"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120103"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Tennis courts",
+                            Slug = "tennis-courts",
+                            SortOrder = 3,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001201"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120104"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Swimming pools",
+                            Slug = "swimming-pools",
+                            SortOrder = 4,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001201"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120105"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Gyms",
+                            Slug = "gyms",
+                            SortOrder = 5,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001201"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120106"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Sports complexes",
+                            Slug = "sports-complexes",
+                            SortOrder = 6,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001201"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120201"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Churches",
+                            Slug = "churches",
+                            SortOrder = 1,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001202"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120202"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Church halls",
+                            Slug = "church-halls",
+                            SortOrder = 2,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001202"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120203"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Mosques",
+                            Slug = "mosques",
+                            SortOrder = 3,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001202"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120204"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Religious centres",
+                            Slug = "religious-centres",
+                            SortOrder = 4,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001202"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120301"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Children's play centres",
+                            Slug = "childrens-play-centres",
+                            SortOrder = 1,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001203"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120302"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Amusement parks",
+                            Slug = "amusement-parks",
+                            SortOrder = 2,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001203"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120303"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Recreation grounds",
+                            Slug = "recreation-grounds",
+                            SortOrder = 3,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001203"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120304"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Picnic sites",
+                            Slug = "picnic-sites",
+                            SortOrder = 4,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001203"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120401"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Data centres",
+                            Slug = "data-centres",
+                            SortOrder = 1,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001204"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120402"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Telecom tower sites",
+                            Slug = "telecom-tower-sites",
+                            SortOrder = 2,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001204"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120403"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Petrol and fuel depots",
+                            Slug = "petrol-and-fuel-depots",
+                            SortOrder = 3,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001204"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120404"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Solar farms",
+                            Slug = "solar-farms",
+                            SortOrder = 4,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001204"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120405"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Cemeteries",
+                            Slug = "cemeteries",
+                            SortOrder = 5,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001204"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120406"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Funeral homes",
+                            Slug = "funeral-homes",
+                            SortOrder = 6,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001204"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("e2000000-0000-0000-0000-000000120407"),
+                            CreatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Recycling facilities",
+                            Slug = "recycling-facilities",
+                            SortOrder = 7,
+                            SubcategoryId = new Guid("d2000000-0000-0000-0000-000000001204"),
+                            UpdatedAt = new DateTime(2026, 12, 13, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("StayHere.Domain.Entities.User", b =>
@@ -2782,6 +5599,15 @@ namespace StayHere.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Listing");
+                });
+
+            modelBuilder.Entity("StayHere.Domain.Entities.UnitType", b =>
+                {
+                    b.HasOne("StayHere.Domain.Entities.Subcategory", null)
+                        .WithMany()
+                        .HasForeignKey("SubcategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("StayHere.Domain.Entities.User", b =>

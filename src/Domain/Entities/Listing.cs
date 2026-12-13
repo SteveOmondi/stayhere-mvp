@@ -48,6 +48,7 @@ public class Listing
 
     public Guid? CategoryId { get; set; }
     public Guid? SubcategoryId { get; set; }
+    public Guid? UnitTypeId { get; set; }
 
     public Guid OwnerId { get; set; }
     public Guid? AgentId { get; set; }

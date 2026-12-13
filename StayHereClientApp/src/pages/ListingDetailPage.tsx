@@ -602,7 +602,8 @@ export function ListingDetailPage() {
                 {[
                   listing.categoryName    && { label: listing.categoryName,    color: "teal" },
                   listing.subcategoryName && { label: listing.subcategoryName, color: "gold" },
-                  listing.propertyType   && { label: listing.propertyType,    color: "gold" },
+                  listing.unitTypeName   && { label: listing.unitTypeName,    color: "teal" },
+                  !listing.unitTypeName && listing.propertyType && { label: listing.propertyType, color: "gold" },
                   listing.listingType    && { label: listing.listingType,     color: "teal" },
                   listing.tenure && { label: TENURE_LABELS[listing.tenure] ?? listing.tenure, color: "gold" },
                   listing.isFeatured     && { label: "Featured",              color: "gold" },

@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError, propertiesApi } from "../lib/api";
 import { usePortal } from "../context/PortalContext";
+import { ClassificationPicker, EMPTY_CLASSIFICATION, type ClassificationValue } from "../components/ClassificationPicker";
 
 const emptyLoc = {
   country: "Kenya",
@@ -25,6 +26,7 @@ export function PropertyFormPage() {
     totalFloors: 1,
     location: { ...emptyLoc },
   });
+  const [classification, setClassification] = useState<ClassificationValue>(EMPTY_CLASSIFICATION);
 
   useEffect(() => {
     if (!isEdit || !propertyId) return;
@@ -49,6 +51,9 @@ export function PropertyFormPage() {
             longitude: (loc.longitude as number) ?? null,
           },
         });
+        const cat = p.category as { id?: string } | null | undefined;
+        const sub = p.subcategory as { id?: string } | null | undefined;
+        setClassification({ categoryId: cat?.id ?? "", subcategoryId: sub?.id ?? "", unitTypeId: "" });
       } catch (e) {
         if (!c) toast(e instanceof ApiError ? e.message : "Load failed", "error");
       }
@@ -75,6 +80,8 @@ export function PropertyFormPage() {
             totalUnits: form.totalUnits,
             totalFloors: form.totalFloors,
             location: form.location,
+            categoryId: classification.categoryId || null,
+            subcategoryId: classification.subcategoryId || null,
           },
           ownerId
         );
@@ -87,6 +94,8 @@ export function PropertyFormPage() {
             totalUnits: form.totalUnits,
             totalFloors: form.totalFloors,
             location: form.location,
+            categoryId: classification.categoryId || null,
+            subcategoryId: classification.subcategoryId || null,
           },
           ownerId
         );
@@ -117,6 +126,11 @@ export function PropertyFormPage() {
             onChange={(e) => setForm((f) => ({ ...f, buildingName: e.target.value }))}
           />
         </label>
+        <fieldset className="border rounded-xl p-4">
+          <legend className="text-xs font-bold text-brand-800 px-2">Classification</legend>
+          <ClassificationPicker value={classification} onChange={setClassification} includeUnitType={false} />
+          <p className="text-[11px] text-brand-500 mt-2">Listings under this property default to this category/subcategory.</p>
+        </fieldset>
         <label className="block text-xs font-bold text-brand-800 uppercase">
           Description
           <textarea

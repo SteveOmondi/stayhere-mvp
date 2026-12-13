@@ -91,6 +91,12 @@ public record AgentListingSearchResponse(IReadOnlyList<AgentListingSearchItemDto
 /// <summary>One entry in a user's chat history list - a lightweight preview, not the full thread.</summary>
 public record AgentConversationSummaryDto(string Id, string? Preview, DateTime CreatedAt, DateTime UpdatedAt);
 
+/// <summary>One entry in a specific customer's chat history list (the cross-customer lookup, not
+/// the self-service one above) - Title is derived on the fly from the conversation's first user
+/// message (no stored title column exists), truncated to a short preview rather than returned in
+/// full.</summary>
+public record AgentCustomerConversationSummaryDto(string ConversationId, string? Title, DateTime CreatedAt, DateTime UpdatedAt);
+
 public record AgentConversationMessageDto(string Role, string Content, DateTime Timestamp);
 
 /// <summary>Full replayable thread for one conversation - tool-call plumbing messages are filtered

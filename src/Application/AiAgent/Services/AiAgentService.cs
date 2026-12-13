@@ -146,6 +146,17 @@ public class AiAgentService : IAiAgentService
 
         for (var iteration = 0; iteration < maxIterations; iteration++)
         {
+            // Resending every prior iteration's full tool-result JSON on every subsequent LLM
+            // call made the context grow unbounded within a single turn - confirmed as the
+            // dominant cost in a live latency investigation: it's what pushed Groq over its
+            // 8,000 TPM cap by iteration 2-3, and what made each Claude call take longer simply
+            // to re-process ever-larger input, independent of which model/tier was used. Only
+            // the MOST RECENT iteration's tool results need to stay in full - by the time a
+            // later tool runs (get_nearby_places, compare_listings), it re-fetches whatever
+            // listing data it needs itself rather than relying on the model recalling an
+            // earlier search_listings result, so compacting anything older is safe in practice.
+            CompactOlderToolResults(messages);
+
             // A hard-forced tool_choice was tried here previously and turned out to be unsafe:
             // Groq's tool_choice is an all-or-nothing constraint, so the moment the model's own
             // judgment disagreed (e.g. the search came back with zero listings and it correctly
@@ -250,7 +261,7 @@ public class AiAgentService : IAiAgentService
 
     public async Task<IReadOnlyList<AgentConversationSummaryDto>> ListConversationsAsync(Guid callerUserId, CancellationToken cancellationToken = default)
     {
-        var conversations = await _conversations.GetByUserIdAsync(callerUserId, cancellationToken);
+        var conversations = await _conversations.GetByUserIdAsync(callerUserId, cancellationToken: cancellationToken);
         return conversations
             .Select(c => new AgentConversationSummaryDto(
                 c.Id,
@@ -272,6 +283,43 @@ public class AiAgentService : IAiAgentService
         var messages = conversation.Messages
             .Where(m => m.Role is "user" or "assistant")
             .Where(m => !string.IsNullOrWhiteSpace(m.Content)) // skip placeholder assistant messages that only carried tool_calls
+            .OrderBy(m => m.Timestamp)
+            .Select(m => new AgentConversationMessageDto(m.Role, m.Content, m.Timestamp))
+            .ToList();
+
+        return new AgentConversationDetailDto(conversation.Id, conversation.CreatedAt, conversation.UpdatedAt, messages);
+    }
+
+    /// <summary>Title shown in a conversation list - the first user message, trimmed to a short
+    /// preview (not the full text, unlike the self-service summary's Preview field above).</summary>
+    private const int TitleMaxLength = 60;
+    private static string? DeriveTitle(AiConversation conversation)
+    {
+        var firstUserMessage = conversation.Messages.FirstOrDefault(m => m.Role == "user")?.Content;
+        if (string.IsNullOrWhiteSpace(firstUserMessage)) return null;
+        var trimmed = firstUserMessage.Trim();
+        return trimmed.Length <= TitleMaxLength ? trimmed : trimmed[..TitleMaxLength].TrimEnd() + "…";
+    }
+
+    public async Task<IReadOnlyList<AgentCustomerConversationSummaryDto>> ListConversationsForCustomerAsync(
+        Guid userId, DateTime since, int limit, CancellationToken cancellationToken = default)
+    {
+        var conversations = await _conversations.GetByUserIdAsync(userId, since, limit, cancellationToken);
+        return conversations
+            .Select(c => new AgentCustomerConversationSummaryDto(c.Id, DeriveTitle(c), c.CreatedAt, c.UpdatedAt))
+            .ToList();
+    }
+
+    public async Task<AgentConversationDetailDto?> GetConversationMessagesAsync(
+        string conversationId, CancellationToken cancellationToken = default)
+    {
+        var conversation = await _conversations.GetByIdAsync(conversationId, cancellationToken);
+        if (conversation == null)
+            return null;
+
+        var messages = conversation.Messages
+            .Where(m => m.Role is "user" or "assistant")
+            .Where(m => !string.IsNullOrWhiteSpace(m.Content))
             .OrderBy(m => m.Timestamp)
             .Select(m => new AgentConversationMessageDto(m.Role, m.Content, m.Timestamp))
             .ToList();
@@ -469,6 +517,45 @@ public class AiAgentService : IAiAgentService
         ToolName = toolName,
         Timestamp = DateTime.UtcNow
     };
+
+    /// <summary>Below this length a tool result is already small enough that compacting it
+    /// wouldn't meaningfully shrink the context (and could even make a short error message
+    /// LONGER) - left alone regardless of how old it is.</summary>
+    private const int CompactionThresholdChars = 300;
+
+    /// <summary>
+    /// Replaces every "tool" role message's content with a short placeholder, EXCEPT those
+    /// belonging to the most recent tool-calling iteration (i.e. the ones immediately preceding
+    /// the last assistant message that carried ToolCalls) - see this method's call site for why
+    /// this is safe. Mutates <paramref name="messages"/> in place (by index replacement, since
+    /// ChatMessage's properties are init-only).
+    /// </summary>
+    private static void CompactOlderToolResults(List<ChatMessage> messages)
+    {
+        var toolCallBoundaries = new List<int>();
+        for (var i = 0; i < messages.Count; i++)
+            if (messages[i].Role == "assistant" && messages[i].ToolCalls is { Count: > 0 })
+                toolCallBoundaries.Add(i);
+
+        // Fewer than 2 tool-calling iterations so far - everything is still "the most recent
+        // iteration", nothing to compact yet.
+        if (toolCallBoundaries.Count < 2) return;
+
+        var mostRecentBoundary = toolCallBoundaries[^1];
+        for (var i = 0; i < mostRecentBoundary; i++)
+        {
+            var m = messages[i];
+            if (m.Role != "tool" || m.Content is not { Length: > CompactionThresholdChars }) continue;
+
+            messages[i] = new ChatMessage
+            {
+                Role = "tool",
+                Content = $"[Result from an earlier {m.Name ?? "tool"} call - already reflected in your reasoning above. Call the tool again if you need this data in full.]",
+                ToolCallId = m.ToolCallId,
+                Name = m.Name
+            };
+        }
+    }
 
     /// <summary>
     /// A blind TakeLast(N) over a flat [user, assistant(tool_calls), tool, tool, assistant(text), ...]

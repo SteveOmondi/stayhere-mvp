@@ -28,13 +28,17 @@ public class EfAgentConversationRepository : IAgentConversationRepository
             .FirstOrDefaultAsync(c => c.Id == conversationId, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<AiConversation>> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<AiConversation>> GetByUserIdAsync(
+        Guid userId, DateTime? since = null, int take = 50, CancellationToken cancellationToken = default)
     {
-        return await _db.AiConversations
-            .Where(c => c.UserId == userId)
+        var query = _db.AiConversations.Where(c => c.UserId == userId);
+        if (since is { } sinceValue)
+            query = query.Where(c => c.CreatedAt >= sinceValue);
+
+        return await query
             .Include(c => c.Messages.OrderBy(m => m.Timestamp).Take(1))
             .OrderByDescending(c => c.UpdatedAt)
-            .Take(50)
+            .Take(take)
             .ToListAsync(cancellationToken);
     }
 

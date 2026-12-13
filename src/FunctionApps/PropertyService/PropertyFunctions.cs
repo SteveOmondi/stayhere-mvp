@@ -50,6 +50,10 @@ public class PropertyFunctions
             var property = await _propertyService.CreatePropertyAsync(callerId, request);
             return await CreateJsonResponse(req, HttpStatusCode.Created, property);
         }
+        catch (ArgumentException ex)
+        {
+            return await CreateErrorResponse(req, HttpStatusCode.BadRequest, ex.Message);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating property");
@@ -183,6 +187,10 @@ public class PropertyFunctions
         catch (UnauthorizedAccessException ex)
         {
             return await CreateErrorResponse(req, HttpStatusCode.Forbidden, ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            return await CreateErrorResponse(req, HttpStatusCode.BadRequest, ex.Message);
         }
         catch (Exception ex)
         {

@@ -13,6 +13,8 @@ type Listing = {
   id: string; title?: string; price?: number;
   city?: string; suburb?: string;
   propertyType?: string; listingType?: string;
+  /** Most specific taxonomy name available: unit type, else subcategory. */
+  classification?: string;
   bedrooms?: number; bathrooms?: number; sizeSqft?: number;
   isAvailable?: boolean;
   agentId?: string; caretakerId?: string; propertyId?: string;
@@ -43,6 +45,7 @@ function mapL(x: unknown): Listing | null {
     suburb:       loc?.suburb ? String(loc.suburb) : (r.suburb ? String(r.suburb) : undefined),
     propertyType: unit?.propertyType ? String(unit.propertyType) : (r.propertyType ? String(r.propertyType) : undefined),
     listingType:  unit?.listingType  ? String(unit.listingType)  : (r.listingType  ? String(r.listingType)  : undefined),
+    classification: ((r.unitType ?? r.subcategory) as { name?: string } | null | undefined)?.name,
     bedrooms:     unit?.bedrooms  != null ? Number(unit.bedrooms)  : (typeof r.bedrooms  === "number" ? r.bedrooms  : undefined),
     bathrooms:    unit?.bathrooms != null ? Number(unit.bathrooms) : (typeof r.bathrooms === "number" ? r.bathrooms : undefined),
     sizeSqft:     unit?.sizeSqft  != null ? Number(unit.sizeSqft)  : undefined,
@@ -203,7 +206,7 @@ export function ListingsPage() {
                         <div className="font-semibold text-brand-900 text-sm">{l.title ?? "Unit"}</div>
                         {l.propertyType && (
                           <div className="text-[10px] text-brand-400">
-                            {l.propertyType}{l.listingType ? ` · ${l.listingType}` : ""} · {l.bedrooms}BR · {l.bathrooms}BA{l.sizeSqft ? ` · ${l.sizeSqft} sqft` : ""}
+                            {l.classification ?? l.propertyType}{l.listingType ? ` · ${l.listingType}` : ""} · {l.bedrooms}BR · {l.bathrooms}BA{l.sizeSqft ? ` · ${l.sizeSqft} sqft` : ""}
                           </div>
                         )}
                       </div>

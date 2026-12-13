@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Pgvector;
 using StayHere.Domain;
 using StayHere.Domain.Entities;
+using StayHere.Infrastructure.Persistence.Seed;
 using System.Text.Json;
 
 namespace StayHere.Infrastructure.Persistence;
@@ -37,6 +38,7 @@ public class StayHereDbContext : DbContext
     public DbSet<OtpVerification> OtpVerifications => Set<OtpVerification>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Subcategory> Subcategories => Set<Subcategory>();
+    public DbSet<UnitType> UnitTypes => Set<UnitType>();
     public DbSet<Organization> Organizations => Set<Organization>();
     public DbSet<RoleDefinition> RoleDefinitions => Set<RoleDefinition>();
     public DbSet<UserTypeDefinition> UserTypeDefinitions => Set<UserTypeDefinition>();
@@ -71,6 +73,7 @@ public class StayHereDbContext : DbContext
         ConfigureOtpVerification(modelBuilder);
         ConfigureCategory(modelBuilder);
         ConfigureSubcategory(modelBuilder);
+        ConfigureUnitType(modelBuilder);
         ConfigureOrganization(modelBuilder);
         ConfigureRoleDefinition(modelBuilder);
         ConfigureUserTypeDefinition(modelBuilder);
@@ -94,9 +97,9 @@ public class StayHereDbContext : DbContext
         var houseId = Guid.Parse("22222222-2222-2222-2222-222222222222");
         var seedTimestamp = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
-        // Original placeholder taxonomy - deactivated (not deleted, no FK constraint exists on
-        // Listing.CategoryId so any listing still pointing at these keeps resolving fine) in favor
-        // of the fixed classification below.
+        // Superseded taxonomies (original placeholders + the 5-category classification) are kept
+        // as soft-deleted rows rather than removed, so legacy listing references still resolve a
+        // name. The live taxonomy is KenyaTaxonomySeed.
         modelBuilder.Entity<Category>().HasData(
             new Category
             {
@@ -105,6 +108,7 @@ public class StayHereDbContext : DbContext
                 Slug = "apartment",
                 Description = "Apartment units for rent or sale",
                 IsActive = false,
+                DeletedAt = KenyaTaxonomySeed.SeedTimestamp,
                 SortOrder = 1,
                 CreatedAt = seedTimestamp,
                 UpdatedAt = seedTimestamp
@@ -116,6 +120,7 @@ public class StayHereDbContext : DbContext
                 Slug = "house",
                 Description = "Stand-alone houses for rent or sale",
                 IsActive = false,
+                DeletedAt = KenyaTaxonomySeed.SeedTimestamp,
                 SortOrder = 2,
                 CreatedAt = seedTimestamp,
                 UpdatedAt = seedTimestamp
@@ -130,11 +135,11 @@ public class StayHereDbContext : DbContext
         var catFlexibleSpaces = Guid.Parse("a1000000-0000-0000-0000-000000000005");
 
         modelBuilder.Entity<Category>().HasData(
-            new Category { Id = catResidential, Name = "Residential", Slug = "residential", Description = "Homes and living spaces", IsActive = true, SortOrder = 1, CreatedAt = seedTimestamp, UpdatedAt = seedTimestamp },
-            new Category { Id = catOffice, Name = "Office", Slug = "office", Description = "Spaces designed for administrative work, professional services, and desk operations", IsActive = true, SortOrder = 2, CreatedAt = seedTimestamp, UpdatedAt = seedTimestamp },
-            new Category { Id = catCommercialRetail, Name = "Commercial & Retail", Slug = "commercial-retail", Description = "Spaces optimized for customer foot traffic, trading, displays, and sales", IsActive = true, SortOrder = 3, CreatedAt = seedTimestamp, UpdatedAt = seedTimestamp },
-            new Category { Id = catIndustrialStorage, Name = "Industrial & Storage", Slug = "industrial-storage", Description = "Facilities dedicated to inventory storage, logistics, cold chains, and distribution", IsActive = true, SortOrder = 4, CreatedAt = seedTimestamp, UpdatedAt = seedTimestamp },
-            new Category { Id = catFlexibleSpaces, Name = "Flexible Spaces", Slug = "flexible-spaces", Description = "Versatile, specialized, or hourly-rented commercial assets", IsActive = true, SortOrder = 5, CreatedAt = seedTimestamp, UpdatedAt = seedTimestamp }
+            new Category { Id = catResidential, Name = "Residential", Slug = "residential", Description = "Homes and living spaces", IsActive = false, DeletedAt = KenyaTaxonomySeed.SeedTimestamp, SortOrder = 1, CreatedAt = seedTimestamp, UpdatedAt = seedTimestamp },
+            new Category { Id = catOffice, Name = "Office", Slug = "office", Description = "Spaces designed for administrative work, professional services, and desk operations", IsActive = false, DeletedAt = KenyaTaxonomySeed.SeedTimestamp, SortOrder = 2, CreatedAt = seedTimestamp, UpdatedAt = seedTimestamp },
+            new Category { Id = catCommercialRetail, Name = "Commercial & Retail", Slug = "commercial-retail", Description = "Spaces optimized for customer foot traffic, trading, displays, and sales", IsActive = false, DeletedAt = KenyaTaxonomySeed.SeedTimestamp, SortOrder = 3, CreatedAt = seedTimestamp, UpdatedAt = seedTimestamp },
+            new Category { Id = catIndustrialStorage, Name = "Industrial & Storage", Slug = "industrial-storage", Description = "Facilities dedicated to inventory storage, logistics, cold chains, and distribution", IsActive = false, DeletedAt = KenyaTaxonomySeed.SeedTimestamp, SortOrder = 4, CreatedAt = seedTimestamp, UpdatedAt = seedTimestamp },
+            new Category { Id = catFlexibleSpaces, Name = "Flexible Spaces", Slug = "flexible-spaces", Description = "Versatile, specialized, or hourly-rented commercial assets", IsActive = false, DeletedAt = KenyaTaxonomySeed.SeedTimestamp, SortOrder = 5, CreatedAt = seedTimestamp, UpdatedAt = seedTimestamp }
         );
 
         // Subcategories are global (not geo-scoped) for this fixed taxonomy - Country/City left
@@ -148,7 +153,8 @@ public class StayHereDbContext : DbContext
             Description = description,
             Country = string.Empty,
             City = string.Empty,
-            IsActive = true,
+            IsActive = false,
+            DeletedAt = KenyaTaxonomySeed.SeedTimestamp,
             SortOrder = sortOrder,
             CreatedAt = seedTimestamp,
             UpdatedAt = seedTimestamp
@@ -191,6 +197,11 @@ public class StayHereDbContext : DbContext
             Sub("000000000503", catFlexibleSpaces, "Dark Store", "dark-store", "Fulfillment-only mini-hub for rapid e-commerce/grocery delivery", 3),
             Sub("000000000504", catFlexibleSpaces, "Parking Bay & Garage", "parking-bay-garage", "Rented vehicle parking slot or private lock-up garage", 4)
         );
+
+        var (kenyaCategories, kenyaSubcategories, kenyaUnitTypes) = KenyaTaxonomySeed.Build();
+        modelBuilder.Entity<Category>().HasData(kenyaCategories);
+        modelBuilder.Entity<Subcategory>().HasData(kenyaSubcategories);
+        modelBuilder.Entity<UnitType>().HasData(kenyaUnitTypes);
 
         var ownerId = Guid.Parse("44444444-4444-4444-4444-444444444444");
         var walletId = Guid.Parse("55555555-5555-5555-5555-555555555555");
@@ -396,6 +407,8 @@ public class StayHereDbContext : DbContext
                     v => string.IsNullOrWhiteSpace(v) ? PropertyImages.Empty() : JsonSerializer.Deserialize<PropertyImages>(v, (JsonSerializerOptions?)null) ?? PropertyImages.Empty())
                 .Metadata.SetValueComparer(propertyImagesComparer);
             entity.Property(e => e.OwnerId).HasColumnName("owner_id");
+            entity.Property(e => e.CategoryId).HasColumnName("category_id");
+            entity.Property(e => e.SubcategoryId).HasColumnName("subcategory_id");
             entity.Property(e => e.CreatedAt).HasColumnName("created_at");
             entity.Property(e => e.UpdatedAt).HasColumnName("updated_at");
             entity.Property(e => e.DeletedAt).HasColumnName("deleted_at");
@@ -413,6 +426,8 @@ public class StayHereDbContext : DbContext
 
             entity.HasIndex(e => e.PropertyCode).IsUnique();
             entity.HasIndex(e => e.OwnerId);
+            entity.HasIndex(e => e.CategoryId);
+            entity.HasIndex(e => e.SubcategoryId);
             entity.HasIndex(e => e.DeletedAt);
         });
     }
@@ -487,6 +502,7 @@ public class StayHereDbContext : DbContext
             entity.Property(e => e.RatingCount).HasColumnName("rating_count").HasDefaultValue(0);
             entity.Property(e => e.CategoryId).HasColumnName("category_id");
             entity.Property(e => e.SubcategoryId).HasColumnName("subcategory_id");
+            entity.Property(e => e.UnitTypeId).HasColumnName("unit_type_id");
             entity.Property(e => e.IsFeatured).HasColumnName("is_featured").HasDefaultValue(false);
             entity.Property(e => e.RecommendedScore).HasColumnName("recommended_score").HasPrecision(3, 2).HasDefaultValue(0);
             entity.Property(e => e.CreatedAt).HasColumnName("created_at");
@@ -545,6 +561,9 @@ public class StayHereDbContext : DbContext
             entity.HasIndex(e => e.Tenure);
             entity.HasIndex(e => e.AvailabilityStatus);
             entity.HasIndex(e => e.IsFeatured);
+            entity.HasIndex(e => e.CategoryId);
+            entity.HasIndex(e => e.SubcategoryId);
+            entity.HasIndex(e => e.UnitTypeId);
             entity.HasIndex(e => e.DeletedAt);
         });
     }
@@ -979,6 +998,12 @@ public class StayHereDbContext : DbContext
             entity.Property(e => e.InitiatedAt).HasColumnName("initiated_at");
             entity.Property(e => e.ConfirmedAt).HasColumnName("confirmed_at");
 
+            // Resolved routing - denormalized for reconciliation reporting (see RentalPayment.cs).
+            entity.Property(e => e.ListingId).HasColumnName("listing_id").IsRequired(false);
+            entity.Property(e => e.ListingCode).HasColumnName("listing_code").HasMaxLength(20);
+            entity.Property(e => e.OwnerId).HasColumnName("owner_id").IsRequired(false);
+            entity.Property(e => e.AccountReferenceSent).HasColumnName("account_reference_sent").HasMaxLength(20);
+
             entity.HasIndex(e => e.ApplicationId);
             entity.HasIndex(e => e.ShortStayBookingId);
             entity.HasIndex(e => e.Status);
@@ -987,6 +1012,8 @@ public class StayHereDbContext : DbContext
             entity.HasIndex(e => e.MpesaTransactionId).IsUnique()
                 .HasFilter("mpesa_transaction_id IS NOT NULL");
             entity.HasIndex(e => e.BillRefNumber);
+            entity.HasIndex(e => e.ListingId);
+            entity.HasIndex(e => e.OwnerId);
 
             entity.HasOne(e => e.Application)
                 .WithMany(a => a.Payments)
@@ -1092,8 +1119,10 @@ public class StayHereDbContext : DbContext
             entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
             entity.Property(e => e.CreatedAt).HasColumnName("created_at");
             entity.Property(e => e.UpdatedAt).HasColumnName("updated_at");
-            entity.HasIndex(e => e.Slug).IsUnique().HasFilter("slug IS NOT NULL");
+            entity.Property(e => e.DeletedAt).HasColumnName("deleted_at");
+            entity.HasIndex(e => e.Slug).IsUnique().HasFilter("slug IS NOT NULL AND deleted_at IS NULL");
             entity.HasIndex(e => e.IsActive);
+            entity.HasIndex(e => e.DeletedAt);
         });
     }
 
@@ -1120,6 +1149,32 @@ public class StayHereDbContext : DbContext
             entity.HasIndex(e => e.City);
             entity.HasIndex(e => e.IsActive);
             entity.HasIndex(e => new { e.Country, e.City });
+            entity.Property(e => e.DeletedAt).HasColumnName("deleted_at");
+            entity.HasIndex(e => e.DeletedAt);
+        });
+    }
+
+    private static void ConfigureUnitType(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<UnitType>(entity =>
+        {
+            entity.ToTable("unit_types");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.SubcategoryId).HasColumnName("subcategory_id");
+            entity.Property(e => e.Name).HasColumnName("name").HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Slug).HasColumnName("slug").HasMaxLength(100);
+            entity.Property(e => e.Description).HasColumnName("description").HasMaxLength(500);
+            entity.Property(e => e.IconUrl).HasColumnName("icon_url").HasMaxLength(500);
+            entity.Property(e => e.IsActive).HasColumnName("is_active").HasDefaultValue(true);
+            entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
+            entity.Property(e => e.CreatedAt).HasColumnName("created_at");
+            entity.Property(e => e.UpdatedAt).HasColumnName("updated_at");
+            entity.Property(e => e.DeletedAt).HasColumnName("deleted_at");
+            entity.HasOne<Subcategory>().WithMany().HasForeignKey(e => e.SubcategoryId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => e.SubcategoryId);
+            entity.HasIndex(e => e.IsActive);
+            entity.HasIndex(e => e.DeletedAt);
         });
     }
 }

@@ -36,8 +36,8 @@ function mapSub(x: unknown): Subcategory | null {
     name: String(r.name ?? ""),
     description: r.description ? String(r.description) : undefined,
     iconUrl: r.iconUrl ? String(r.iconUrl) : undefined,
-    country: String(r.country ?? "Kenya"),
-    city: String(r.city ?? "Nairobi"),
+    country: String(r.country ?? ""),
+    city: String(r.city ?? ""),
     isActive: typeof r.isActive === "boolean" ? r.isActive : true,
     slug: r.slug ? String(r.slug) : undefined,
     sortOrder: typeof r.sortOrder === "number" ? r.sortOrder : undefined,
@@ -50,8 +50,8 @@ const EMPTY_FORM = {
   name: "",
   description: "",
   iconUrl: "",
-  country: "Kenya",
-  city: "Nairobi",
+  country: "",
+  city: "",
   slug: "",
   sortOrder: "",
   isActive: true,
@@ -69,6 +69,16 @@ export function SubcategoriesPage() {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [filterCategoryId, setFilterCategoryId] = useState("");
+  const [unitTypeCounts, setUnitTypeCounts] = useState<Record<string, number>>({});
+
+  const loadUnitTypeCounts = async () => {
+    try {
+      const tree = await staticApi.taxonomyAll();
+      const counts: Record<string, number> = {};
+      for (const c of tree ?? []) for (const s of c.subcategories ?? []) counts[s.id] = s.unitTypes?.length ?? 0;
+      setUnitTypeCounts(counts);
+    } catch { /* non-fatal */ }
+  };
 
   const loadCategories = async () => {
     try {
@@ -99,7 +109,7 @@ export function SubcategoriesPage() {
     }
   };
 
-  useEffect(() => { void loadCategories(); void load(); }, [reloadKey]);
+  useEffect(() => { void loadCategories(); void load(); void loadUnitTypeCounts(); }, [reloadKey]);
 
   function openCreate() {
     setEditTarget(null);
@@ -125,12 +135,12 @@ export function SubcategoriesPage() {
 
   async function handleSave(e: FormEvent) {
     e.preventDefault();
-    if (!form.name.trim()) return;
+    if (!form.name.trim() || !form.categoryId) return;
     setSaving(true);
     const body: Record<string, unknown> = {
       name: form.name.trim(),
-      country: form.country.trim() || "Kenya",
-      city: form.city.trim() || "Nairobi",
+      country: form.country.trim(),
+      city: form.city.trim(),
       isActive: form.isActive,
     };
     if (form.categoryId) body.categoryId = form.categoryId;
@@ -156,12 +166,14 @@ export function SubcategoriesPage() {
   }
 
   async function handleDelete(s: Subcategory) {
-    if (!confirm(`Deactivate subcategory "${s.name}"?`)) return;
+    const n = unitTypeCounts[s.id] ?? 0;
+    if (!confirm(`Delete subcategory "${s.name}"?\n\nThis is a soft delete and also deletes its ${n} unit type${n === 1 ? "" : "s"}. To hide it temporarily instead, edit it and turn off "Active".`)) return;
     setDeleting(s.id);
     try {
       await staticApi.deleteSubcategory(s.id);
-      toast("Subcategory deactivated.", "success");
+      toast("Subcategory deleted.", "success");
       void load();
+      void loadUnitTypeCounts();
     } catch (e) {
       toast(e instanceof ApiError ? e.message : "Delete failed", "error");
     } finally {
@@ -314,6 +326,9 @@ export function SubcategoriesPage() {
                   {catName && (
                     <span className="badge badge-gold text-[10px]">{catName}</span>
                   )}
+                  <span className="badge badge-neutral text-[10px]">
+                    {unitTypeCounts[s.id] ?? 0} unit type{(unitTypeCounts[s.id] ?? 0) === 1 ? "" : "s"}
+                  </span>
                   {s.slug && <span className="badge badge-neutral text-[10px] font-mono">{s.slug}</span>}
                   {s.sortOrder != null && <span className="badge badge-neutral text-[10px]">#{s.sortOrder}</span>}
                 </div>
@@ -411,21 +426,19 @@ export function SubcategoriesPage() {
               {/* Country / City */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="portal-field">
-                  <label className="portal-label">Country <span className="text-red-500">*</span></label>
+                  <label className="portal-label">Country</label>
                   <input
-                    required
                     className="portal-input"
-                    placeholder="e.g. Kenya"
+                    placeholder="Blank = everywhere"
                     value={form.country}
                     onChange={e => setForm(f => ({ ...f, country: e.target.value }))}
                   />
                 </div>
                 <div className="portal-field">
-                  <label className="portal-label">City <span className="text-red-500">*</span></label>
+                  <label className="portal-label">City</label>
                   <input
-                    required
                     className="portal-input"
-                    placeholder="e.g. Nairobi"
+                    placeholder="Blank = everywhere"
                     value={form.city}
                     onChange={e => setForm(f => ({ ...f, city: e.target.value }))}
                   />

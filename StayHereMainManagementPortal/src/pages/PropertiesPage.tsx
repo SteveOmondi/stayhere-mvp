@@ -103,6 +103,7 @@ export function PropertiesPage() {
               <tr>
                 <th>Building</th>
                 <th>Code</th>
+                <th>Category</th>
                 <th>Location</th>
                 <th>Units / Floors</th>
                 <th>ID</th>
@@ -112,20 +113,20 @@ export function PropertiesPage() {
             <tbody>
               {loading ? (
                 Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i}>{Array.from({ length: 6 }).map((_, j) => (
+                  <tr key={i}>{Array.from({ length: 7 }).map((_, j) => (
                     <td key={j}><div className="skeleton h-4 w-full" /></td>
                   ))}</tr>
                 ))
               ) : !scopedOwner ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-16">
+                  <td colSpan={7} className="text-center py-16">
                     <IcoBuilding size={32} className="mx-auto mb-2 text-brand-200" />
                     <div className="text-brand-400">Select a property owner in the sidebar</div>
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-16">
+                  <td colSpan={7} className="text-center py-16">
                     <IcoBuilding size={32} className="mx-auto mb-2 text-brand-200" />
                     <div className="text-brand-400">No properties for this owner yet</div>
                     <div className="mt-3">
@@ -161,6 +162,12 @@ export function PropertiesPage() {
                     <code className="text-[11px] bg-slate-100 px-2 py-0.5 rounded font-mono text-brand-700">
                       {String(r.propertyCode ?? "—")}
                     </code>
+                  </td>
+                  <td className="text-xs text-brand-700">
+                    {[r.category, r.subcategory]
+                      .map(v => (v && typeof v === "object" ? String((v as { name?: unknown }).name ?? "") : ""))
+                      .filter(Boolean)
+                      .join(" › ") || "—"}
                   </td>
                   <td>
                     <div className="flex items-center gap-1.5 text-brand-700 text-xs">

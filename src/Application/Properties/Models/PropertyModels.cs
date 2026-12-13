@@ -13,7 +13,9 @@ public record CreatePropertyRequest(
     int? YearBuilt = null,
     List<string>? SharedAmenities = null,
     List<HouseRuleDto>? Rules = null,
-    PropertyImagesDto? StructuredImages = null
+    PropertyImagesDto? StructuredImages = null,
+    Guid? CategoryId = null,
+    Guid? SubcategoryId = null
 );
 
 public record UpdatePropertyRequest(
@@ -27,7 +29,10 @@ public record UpdatePropertyRequest(
     int? YearBuilt = null,
     List<string>? SharedAmenities = null,
     List<HouseRuleDto>? Rules = null,
-    PropertyImagesDto? StructuredImages = null
+    PropertyImagesDto? StructuredImages = null,
+    /// <summary>Category and subcategory are set together; sending either replaces both.</summary>
+    Guid? CategoryId = null,
+    Guid? SubcategoryId = null
 );
 
 public record PropertyDto(
@@ -46,7 +51,9 @@ public record PropertyDto(
     int? YearBuilt = null,
     List<string>? SharedAmenities = null,
     List<HouseRuleDto>? Rules = null,
-    PropertyImagesDto? StructuredImages = null
+    PropertyImagesDto? StructuredImages = null,
+    ListingCategoryDto? Category = null,
+    ListingCategoryDto? Subcategory = null
 );
 
 public record PropertyListDto(
@@ -60,7 +67,9 @@ public record PropertyListDto(
     string? PrimaryImageUrl = null,
     double? Latitude = null,
     double? Longitude = null,
-    int? YearBuilt = null
+    int? YearBuilt = null,
+    ListingCategoryDto? Category = null,
+    ListingCategoryDto? Subcategory = null
 );
 
 // ----- Listing (unit within a property) -----
@@ -73,7 +82,8 @@ public record CreateListingRequest(
     string? Description,
     decimal Price,
     string PriceCurrency,
-    string PropertyType,
+    /// <summary>Optional: derived from the category/subcategory/unit type when omitted.</summary>
+    string? PropertyType,
     string ListingType,
     int Bedrooms,
     int Bathrooms,
@@ -93,7 +103,10 @@ public record CreateListingRequest(
     FloorPlanDto? FloorPlan = null,
     /// <summary>Required when ListingType is Sale ("CompleteTurnkey"/"OffPlanUnderConstruction") or
     /// Rent ("LongTermLease"/"ShortTermServicedVacation"); ignored for other listing types.</summary>
-    string? Tenure = null
+    string? Tenure = null,
+    /// <summary>Implies SubcategoryId/CategoryId. Required when the subcategory has unit types. When no
+    /// classification is sent at all, the listing inherits the property's category/subcategory.</summary>
+    Guid? UnitTypeId = null
 );
 
 public record CreateListingFromPropertyRequest(
@@ -103,7 +116,8 @@ public record CreateListingFromPropertyRequest(
     string? Description,
     decimal Price,
     string PriceCurrency,
-    string PropertyType,
+    /// <summary>Optional: derived from the category/subcategory/unit type when omitted.</summary>
+    string? PropertyType,
     string ListingType,
     int Bedrooms,
     int Bathrooms,
@@ -121,7 +135,8 @@ public record CreateListingFromPropertyRequest(
     Guid? SubcategoryId = null,
     ListingImagesDto? StructuredImages = null,
     FloorPlanDto? FloorPlan = null,
-    string? Tenure = null
+    string? Tenure = null,
+    Guid? UnitTypeId = null
 );
 
 public record UpdateListingRequest(
@@ -150,7 +165,9 @@ public record UpdateListingRequest(
     Guid? SubcategoryId = null,
     ListingImagesDto? StructuredImages = null,
     FloorPlanDto? FloorPlan = null,
-    string? Tenure = null
+    string? Tenure = null,
+    /// <summary>Category/subcategory/unit type are set together; sending any of them replaces all three.</summary>
+    Guid? UnitTypeId = null
 );
 
 // ----- Unified Listing Response (replaces ListingDto + ListingListDto) -----
@@ -182,8 +199,22 @@ public record ListingResponseDto(
     ListingTermsDto? Terms,
     ListingCategoryDto? Category,
     ListingCategoryDto? Subcategory,
-    FloorPlanDto? FloorPlan = null
+    FloorPlanDto? FloorPlan = null,
+    ListingPaymentDetailsDto? PaymentDetails = null,
+    ListingCategoryDto? UnitType = null
 );
+
+/// <summary>
+/// Always present regardless of whether PropertyTerms exists for this listing (unlike
+/// Terms.PaymentMethods, which is null until an owner creates terms) - this is the actual
+/// payment-routing info, derived directly from the listing itself: AccountReference is
+/// just ListingCode, and PlatformPaybill is the one platform-wide M-Pesa short code every
+/// listing shares. StkPushFunctions/C2bFunctions already resolve these two values from
+/// exactly the same places (Listing.ListingCode, Mpesa:ShortCode config) - this field just
+/// surfaces that same source of truth in the listing response instead of requiring a
+/// separate PropertyTerms fetch to see it.
+/// </summary>
+public record ListingPaymentDetailsDto(string PlatformPaybill, string AccountReference);
 
 public record ListingPropertyInfo(
     Guid Id,
@@ -424,7 +455,8 @@ public record ListingSearchRequest(
     /// bedrooms/price/location/amenity whenever the caller didn't already set them explicitly via
     /// the structured fields above.
     /// </summary>
-    string? Query = null
+    string? Query = null,
+    Guid? UnitTypeId = null
 );
 
 // ----- Shared -----

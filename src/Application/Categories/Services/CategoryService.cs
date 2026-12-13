@@ -16,11 +16,14 @@ public class CategoryService : ICategoryService
 
     public async Task<CategoryDto> CreateCategoryAsync(CreateCategoryRequest request)
     {
+        var slug = string.IsNullOrWhiteSpace(request.Slug) ? Slug.From(request.Name) : request.Slug.Trim();
+        await EnsureSlugAvailableAsync(slug, null);
+
         var category = new Category
         {
             Id = Guid.NewGuid(),
-            Name = request.Name,
-            Slug = request.Slug,
+            Name = request.Name.Trim(),
+            Slug = slug,
             Description = request.Description,
             IconUrl = request.IconUrl,
             IsActive = request.IsActive,
@@ -36,7 +39,7 @@ public class CategoryService : ICategoryService
     public async Task<CategoryDto?> GetCategoryByIdAsync(Guid id)
     {
         var category = await _categoryRepository.GetByIdAsync(id);
-        return category == null ? null : MapToDto(category);
+        return category == null || category.DeletedAt != null ? null : MapToDto(category);
     }
 
     public async Task<IEnumerable<CategoryDto>> GetAllCategoriesAsync()
@@ -54,10 +57,14 @@ public class CategoryService : ICategoryService
     public async Task<CategoryDto?> UpdateCategoryAsync(Guid id, UpdateCategoryRequest request)
     {
         var category = await _categoryRepository.GetByIdAsync(id);
-        if (category == null) return null;
+        if (category == null || category.DeletedAt != null) return null;
 
-        if (request.Name != null) category.Name = request.Name;
-        if (request.Slug != null) category.Slug = request.Slug;
+        if (!string.IsNullOrWhiteSpace(request.Slug) && request.Slug.Trim() != category.Slug)
+        {
+            await EnsureSlugAvailableAsync(request.Slug.Trim(), id);
+            category.Slug = request.Slug.Trim();
+        }
+        if (!string.IsNullOrWhiteSpace(request.Name)) category.Name = request.Name.Trim();
         if (request.Description != null) category.Description = request.Description;
         if (request.IconUrl != null) category.IconUrl = request.IconUrl;
         if (request.IsActive.HasValue) category.IsActive = request.IsActive.Value;
@@ -71,10 +78,17 @@ public class CategoryService : ICategoryService
     public async Task<bool> DeleteCategoryAsync(Guid id)
     {
         var category = await _categoryRepository.GetByIdAsync(id);
-        if (category == null) return false;
+        if (category == null || category.DeletedAt != null) return false;
 
         await _categoryRepository.DeleteAsync(id);
         return true;
+    }
+
+    private async Task EnsureSlugAvailableAsync(string slug, Guid? exceptId)
+    {
+        var all = await _categoryRepository.GetAllAsync();
+        if (all.Any(c => c.Id != exceptId && string.Equals(c.Slug, slug, StringComparison.OrdinalIgnoreCase)))
+            throw new ArgumentException($"A category with slug '{slug}' already exists.");
     }
 
     private static CategoryDto MapToDto(Category c) =>

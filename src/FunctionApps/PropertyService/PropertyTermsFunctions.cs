@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using StayHere.Domain.Entities;
 using StayHere.Infrastructure.Persistence;
@@ -23,11 +24,12 @@ public class PropertyTermsFunctions
 {
     private readonly StayHereDbContext _db;
     private readonly ILogger<PropertyTermsFunctions> _log;
+    private readonly IConfiguration _configuration;
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
 
-    public PropertyTermsFunctions(StayHereDbContext db, ILogger<PropertyTermsFunctions> log)
+    public PropertyTermsFunctions(StayHereDbContext db, ILogger<PropertyTermsFunctions> log, IConfiguration configuration)
     {
-        _db = db; _log = log;
+        _db = db; _log = log; _configuration = configuration;
     }
 
     // ── Create / replace terms ─────────────────────────────────────────────────
@@ -52,7 +54,7 @@ public class PropertyTermsFunctions
             var terms = MapToEntity(dto, listingId);
             _db.PropertyTerms.Add(terms);
             await _db.SaveChangesAsync();
-            return await Json(req, HttpStatusCode.Created, ToDto(terms));
+            return await Json(req, HttpStatusCode.Created, await ToDtoAsync(terms));
         }
         catch (Exception ex)
         {
@@ -78,7 +80,7 @@ public class PropertyTermsFunctions
 
         ApplyUpdate(dto, terms);
         await _db.SaveChangesAsync();
-        return await Json(req, HttpStatusCode.OK, ToDto(terms));
+        return await Json(req, HttpStatusCode.OK, await ToDtoAsync(terms));
     }
 
     // ── Get active terms for listing ───────────────────────────────────────────
@@ -93,7 +95,7 @@ public class PropertyTermsFunctions
             .FirstOrDefaultAsync();
 
         if (terms == null) return req.CreateResponse(HttpStatusCode.NoContent);
-        return await Json(req, HttpStatusCode.OK, ToDto(terms));
+        return await Json(req, HttpStatusCode.OK, await ToDtoAsync(terms));
     }
 
     // ── Get terms by ID ────────────────────────────────────────────────────────
@@ -104,7 +106,7 @@ public class PropertyTermsFunctions
     {
         var terms = await _db.PropertyTerms.FindAsync(id);
         if (terms == null) return await Error(req, HttpStatusCode.NotFound, "Terms not found.");
-        return await Json(req, HttpStatusCode.OK, ToDto(terms));
+        return await Json(req, HttpStatusCode.OK, await ToDtoAsync(terms));
     }
 
     // ── Deactivate terms ──────────────────────────────────────────────────────
@@ -138,9 +140,11 @@ public class PropertyTermsFunctions
         SecurityDeposit = dto.SecurityDeposit,
         AdminFee = dto.AdminFee,
         Currency = dto.Currency ?? "KES",
-        MpesaPaybill = dto.MpesaPaybill,
-        MpesaTill = dto.MpesaTill,
-        MpesaAccountNumber = dto.MpesaAccountNumber,
+        // MpesaPaybill/MpesaTill/MpesaAccountNumber are deliberately NOT mapped from the
+        // request here - they're superseded by the platform-wide paybill + the listing's
+        // own ListingCode (see ToDto's computed platformPaybill/listingAccountReference),
+        // and an owner-supplied value for these would be misleading since it's never
+        // actually used for real payment routing.
         BankName = dto.BankName,
         BankAccountName = dto.BankAccountName,
         BankAccountNumber = dto.BankAccountNumber,
@@ -167,9 +171,7 @@ public class PropertyTermsFunctions
         terms.SecurityDeposit = dto.SecurityDeposit ?? terms.SecurityDeposit;
         terms.AdminFee = dto.AdminFee ?? terms.AdminFee;
         terms.Currency = dto.Currency ?? terms.Currency;
-        terms.MpesaPaybill = dto.MpesaPaybill ?? terms.MpesaPaybill;
-        terms.MpesaTill = dto.MpesaTill ?? terms.MpesaTill;
-        terms.MpesaAccountNumber = dto.MpesaAccountNumber ?? terms.MpesaAccountNumber;
+        // See MapToEntity's identical note - these three are no longer owner-writable.
         terms.BankName = dto.BankName ?? terms.BankName;
         terms.BankAccountName = dto.BankAccountName ?? terms.BankAccountName;
         terms.BankAccountNumber = dto.BankAccountNumber ?? terms.BankAccountNumber;
@@ -189,20 +191,36 @@ public class PropertyTermsFunctions
     // every field here was silently arriving as undefined - confirmed live: GET
     // listings/{id}/terms was returning real data (TermsContent, SecurityDeposit, etc. all
     // populated), yet the Review & Accept Terms screen rendered nothing at all.
-    private static object ToDto(PropertyTerms t) => new
+    //
+    // platformPaybill/listingAccountReference are computed, not persisted - they replace
+    // mpesaPaybill/mpesaAccountNumber as the values actually shown to an owner/tenant, since
+    // those two are the ones genuinely wired into real payment routing (see
+    // StkPushFunctions/C2bFunctions). The raw legacy mpesa* fields are still included as-is
+    // for any older stored data, but are no longer owner-editable (see MapToEntity/ApplyUpdate).
+    private async Task<object> ToDtoAsync(PropertyTerms t)
     {
-        id = t.Id, listingId = t.ListingId, title = t.Title, termsContent = t.TermsContent,
-        houseRules = t.HouseRules, paymentTerms = t.PaymentTerms, noticePeriod = t.NoticePeriod,
-        petPolicy = t.PetPolicy, maintenancePolicy = t.MaintenancePolicy,
-        securityDepositTerms = t.SecurityDepositTerms, securityDeposit = t.SecurityDeposit,
-        adminFee = t.AdminFee, currency = t.Currency,
-        mpesaPaybill = t.MpesaPaybill, mpesaTill = t.MpesaTill, mpesaAccountNumber = t.MpesaAccountNumber,
-        bankName = t.BankName, bankAccountName = t.BankAccountName, bankAccountNumber = t.BankAccountNumber,
-        bankBranch = t.BankBranch,
-        paymentInstructions = t.PaymentInstructions, onboardingInstructions = t.OnboardingInstructions,
-        accessInstructions = t.AccessInstructions, itemsToCarry = t.ItemsToCarry,
-        isActive = t.IsActive, createdAt = t.CreatedAt, updatedAt = t.UpdatedAt
-    };
+        var listingCode = await _db.Listings
+            .Where(l => l.Id == t.ListingId)
+            .Select(l => l.ListingCode)
+            .FirstOrDefaultAsync();
+        var platformPaybill = _configuration["Mpesa:ShortCode"] ?? "174379";
+
+        return new
+        {
+            id = t.Id, listingId = t.ListingId, title = t.Title, termsContent = t.TermsContent,
+            houseRules = t.HouseRules, paymentTerms = t.PaymentTerms, noticePeriod = t.NoticePeriod,
+            petPolicy = t.PetPolicy, maintenancePolicy = t.MaintenancePolicy,
+            securityDepositTerms = t.SecurityDepositTerms, securityDeposit = t.SecurityDeposit,
+            adminFee = t.AdminFee, currency = t.Currency,
+            mpesaPaybill = t.MpesaPaybill, mpesaTill = t.MpesaTill, mpesaAccountNumber = t.MpesaAccountNumber,
+            platformPaybill, listingAccountReference = listingCode,
+            bankName = t.BankName, bankAccountName = t.BankAccountName, bankAccountNumber = t.BankAccountNumber,
+            bankBranch = t.BankBranch,
+            paymentInstructions = t.PaymentInstructions, onboardingInstructions = t.OnboardingInstructions,
+            accessInstructions = t.AccessInstructions, itemsToCarry = t.ItemsToCarry,
+            isActive = t.IsActive, createdAt = t.CreatedAt, updatedAt = t.UpdatedAt
+        };
+    }
 
     private static async Task<HttpResponseData> Json(HttpRequestData req, HttpStatusCode code, object data)
     {

@@ -23,7 +23,17 @@ public interface IListingRepository
     Task CreateAsync(Listing listing);
     Task UpdateAsync(Listing listing);
     Task DeleteAsync(Guid id);
+
+    [Obsolete("Race-prone (count-then-format with no lock) and superseded by the {PropertyCode}_{seq} scheme. Kept only for any caller still using the old global L{nnnn} sequence.")]
     Task<string> GenerateListingCodeAsync();
+
+    /// <summary>
+    /// Assigns <see cref="Listing.ListingCode"/> as "{propertyCode}_{seq:D3}" (sequence scoped to
+    /// this listing's PropertyId) and inserts the listing atomically, retrying with the next
+    /// sequence number on a genuine unique-constraint collision. <paramref name="listing"/> must
+    /// not have ListingCode set yet, and its PropertyId must already be set.
+    /// </summary>
+    Task<Listing> CreateWithGeneratedCodeAsync(Listing listing, string propertyCode);
 
     /// <summary>Bulk-add accumulated view counts. Called by the timer flush every 5 minutes.</summary>
     Task BatchIncrementViewsAsync(IReadOnlyDictionary<Guid, long> deltas);
@@ -60,6 +70,7 @@ public class ListingSearchCriteria
     public bool? IsFeatured { get; set; }
     public Guid? CategoryId { get; set; }
     public Guid? SubcategoryId { get; set; }
+    public Guid? UnitTypeId { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 20;
     public string? SortBy { get; set; }

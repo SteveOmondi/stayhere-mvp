@@ -6,7 +6,7 @@ import {
   IcoDashboard, IcoOwners, IcoBuilding, IcoListing, IcoAgents, IcoCustomers,
   IcoAnalytics, IcoAI, IcoCategory, IcoSettings, IcoBell, IcoSearch,
   IcoChevronDown, IcoRefresh, IcoX, IcoTrendUp, IcoActivity, IcoLogout,
-  IcoUsers, IcoDatabase,
+  IcoUsers, IcoDatabase, IcoWallet,
 } from "./icons";
 
 const navGroups = [
@@ -26,6 +26,7 @@ const navGroups = [
     items: [
       { to: "/analytics", label: "Analytics", Icon: IcoAnalytics },
       { to: "/ai-agent",  label: "AI Agent",  Icon: IcoAI        },
+      { to: "/payments",  label: "Payments",  Icon: IcoWallet    },
     ],
   },
   {
@@ -35,6 +36,7 @@ const navGroups = [
       { to: "/reference-data", label: "Reference Data",  Icon: IcoDatabase },
       { to: "/categories",     label: "Categories",      Icon: IcoCategory },
       { to: "/subcategories",  label: "Subcategories",   Icon: IcoCategory },
+      { to: "/unit-types",     label: "Unit Types",      Icon: IcoCategory },
       { to: "/settings",       label: "Settings",        Icon: IcoSettings },
     ],
   },
@@ -50,10 +52,12 @@ function useBreadcrumb(pathname: string): string {
     "/customers": "Customers",
     "/analytics": "Analytics",
     "/ai-agent": "AI Agent",
+    "/payments": "Payments",
     "/users":          "User Management",
     "/reference-data": "Reference Data",
     "/categories":     "Categories",
     "/subcategories":  "Subcategories",
+    "/unit-types":     "Unit Types",
     "/settings":       "Settings",
   };
   const key = "/" + pathname.split("/").filter(Boolean)[0];

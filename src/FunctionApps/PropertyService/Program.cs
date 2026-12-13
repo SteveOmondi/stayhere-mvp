@@ -44,6 +44,7 @@ var host = new HostBuilder()
         services.AddScoped<IPropertyTermsRepository, EfPropertyTermsRepository>();
         services.AddScoped<ICategoryRepository, EfCategoryRepository>();
         services.AddScoped<ISubcategoryRepository, EfSubcategoryRepository>();
+        services.AddScoped<IUnitTypeRepository, EfUnitTypeRepository>();
         services.AddScoped<IPropertyService, PropertyService>();
         services.AddScoped<IListingService, ListingService>();
         services.AddR2Storage(config);

@@ -124,7 +124,9 @@ export function LoginPage() {
   function extractUser(u: Record<string, unknown>) {
     const fallback = method === "email" ? email.trim().split("@")[0] : phone.trim();
     const roleRaw = u.roles;
-    const role = Array.isArray(roleRaw) ? String(roleRaw[0] ?? "Admin") : String(u.role ?? "Admin");
+    const role = Array.isArray(roleRaw)
+      ? String(roleRaw.find(r => String(r).toLowerCase() === "admin") ?? roleRaw[0] ?? "Admin")
+      : String(u.role ?? "Admin");
     return {
       id:    u.id    ? String(u.id)       : undefined,
       email: u.email ? String(u.email)    : (method === "email" ? email.trim() : ""),

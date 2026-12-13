@@ -9,6 +9,9 @@ namespace StayHere.Application.Onboarding.Services;
 
 public class OnboardingService : IOnboardingService
 {
+    /// <summary>Roles a user may grant themselves. Everything else (Admin, PropertyManager, ...) needs an Admin caller.</summary>
+    public static readonly UserRole[] SelfServiceRoles = { UserRole.Tenant, UserRole.PropertyOwner };
+
     private readonly IUserRepository _userRepository;
     private readonly IPropertyOwnerRepository _propertyOwnerRepository;
     private readonly ICustomerRepository _customerRepository;
@@ -26,35 +29,52 @@ public class OnboardingService : IOnboardingService
         _walletRepository = walletRepository;
     }
 
-    public async Task<OnboardUserResponse> OnboardUserAsync(OnboardUserRequest request)
+    /// <summary>Throws UnauthorizedAccessException unless the caller may grant <paramref name="role"/> to <paramref name="targetUserId"/>.</summary>
+    public static void EnsureCanGrantRole(UserRole role, Guid targetUserId, Guid? callerUserId, bool callerIsAdmin)
     {
-        var user = await _userRepository.GetByIdAsync(request.UserId);
-        if (user == null)
-        {
-            throw new ArgumentException("User not found", nameof(request.UserId));
-        }
+        if (callerIsAdmin) return;
+        if (callerUserId != targetUserId)
+            throw new UnauthorizedAccessException("You can only onboard your own account.");
+        if (!SelfServiceRoles.Contains(role))
+            throw new UnauthorizedAccessException($"The {role} role can only be assigned by an Admin.");
+    }
 
+    public async Task<OnboardUserResponse> OnboardUserAsync(OnboardUserRequest request, Guid? callerUserId, bool callerIsAdmin)
+    {
         if (!Enum.TryParse<UserRole>(request.Role, true, out var roleEnum))
-        {
             throw new ArgumentException($"Invalid role: {request.Role}");
-        }
 
+        EnsureCanGrantRole(roleEnum, request.UserId, callerUserId, callerIsAdmin);
+
+        var user = await _userRepository.GetByIdAsync(request.UserId)
+                   ?? throw new ArgumentException("User not found", nameof(request.UserId));
+
+        // Roles are additive - a user can hold any number of them at once.
         if (!user.Roles.Contains(roleEnum))
         {
             user.Roles.Add(roleEnum);
             await _userRepository.UpdateAsync(user);
         }
 
-        Guid profileId;
+        var profileId = await EnsureProfileAsync(user, roleEnum, request.FullName, request.Phone, request.Email);
+        return new OnboardUserResponse(profileId, roleEnum.ToString(), "Onboarding successful");
+    }
 
-        // Provision specific profile
-        if (roleEnum == UserRole.PropertyOwner)
+    /// <summary>Creates the role-specific profile if the role has one and it doesn't exist yet; returns its id.
+    /// Roles without a separate profile entity (Admin, PropertyManager, CareTaker, Fundi) return the user id.</summary>
+    public async Task<Guid> EnsureProfileAsync(User user, UserRole role, string? fullName, string? phone, string? email)
+    {
+        fullName = string.IsNullOrWhiteSpace(fullName) ? user.FullName : fullName;
+        phone = string.IsNullOrWhiteSpace(phone) ? user.PhoneNumber : phone;
+        email = string.IsNullOrWhiteSpace(email) ? user.Email : email;
+
+        if (role == UserRole.PropertyOwner)
         {
             var existingOwner = await _propertyOwnerRepository.GetByUserIdAsync(user.Id);
-            if (existingOwner != null) return new OnboardUserResponse(existingOwner.Id, request.Role, "Profile already exists");
+            if (existingOwner != null) return existingOwner.Id;
 
             // PropertyOwner.Id intentionally mirrors the auth User.Id (1:1 relationship, no user
-            // can hold more than one PropertyOwner profile) - see AuthService.cs for the same convention.
+            // can hold more than one PropertyOwner profile).
             var ownerId = user.Id;
             var wallet = new Wallet
             {
@@ -67,53 +87,43 @@ public class OnboardingService : IOnboardingService
             };
             await _walletRepository.CreateAsync(wallet);
 
-            var owner = new PropertyOwner
+            await _propertyOwnerRepository.CreateAsync(new PropertyOwner
             {
                 Id = ownerId,
                 UserId = user.Id,
-                FullName = request.FullName,
-                Phone = request.Phone,
-                Email = request.Email,
+                FullName = fullName ?? string.Empty,
+                Phone = phone ?? string.Empty,
+                Email = email,
                 WalletId = wallet.Id,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
-            };
-            await _propertyOwnerRepository.CreateAsync(owner);
-            profileId = ownerId;
+            });
+            return ownerId;
         }
-        else if (roleEnum == UserRole.Tenant)
+
+        if (role == UserRole.Tenant)
         {
             var existingTenant = await _customerRepository.GetByUserIdAsync(user.Id);
-            if (existingTenant != null) return new OnboardUserResponse(existingTenant.Id, request.Role, "Profile already exists");
+            if (existingTenant != null) return existingTenant.Id;
 
-            // Assuming a Customer represents a Tenant profile
-            var names = request.FullName?.Split(' ', 2) ?? new[] { "Tenant", "" };
+            var names = fullName?.Split(' ', 2) ?? new[] { "Tenant", "" };
             var customer = new Customer
             {
                 Id = Guid.NewGuid(),
                 UserId = user.Id,
                 FirstName = names[0],
                 LastName = names.Length > 1 ? names[1] : "",
-                DisplayName = request.FullName,
-                Email = request.Email,
-                Phone = request.Phone,
+                DisplayName = fullName,
+                Email = email,
+                Phone = phone,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
                 AccountStatus = "Active"
             };
             await _customerRepository.AddAsync(customer);
-            profileId = customer.Id;
-        }
-        else if (roleEnum == UserRole.Admin)
-        {
-            // Admin has no separate profile entity — the role on User is the profile.
-            profileId = user.Id;
-        }
-        else
-        {
-            throw new NotSupportedException($"Self-onboarding for role {request.Role} is not fully implemented yet.");
+            return customer.Id;
         }
 
-        return new OnboardUserResponse(profileId, request.Role, "Onboarding successful");
+        return user.Id;
     }
 }

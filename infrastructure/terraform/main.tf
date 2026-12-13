@@ -121,6 +121,7 @@ module "compute" {
   seed_admin_user_id   = var.seed_admin_user_id
 
   anthropic_api_key                = var.anthropic_api_key
+  anthropic_chat_model             = var.anthropic_chat_model
   anthropic_floor_plan_model       = var.anthropic_floor_plan_model
   google_floor_plan_model          = var.google_floor_plan_model
   google_floor_plan_fallback_model = var.google_floor_plan_fallback_model

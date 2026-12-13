@@ -204,6 +204,75 @@ public class AgentFunctions
         }
     }
 
+    /// <summary>
+    /// Lists a SPECIFIC customer's Sage conversations (by their auth UserId) - the cross-customer
+    /// counterpart to AgentListConversations above, for e.g. a support/review screen rather than a
+    /// user viewing their own history. Any authenticated caller with a recognized role may call
+    /// this regardless of whose conversations they're asking for; see
+    /// IAiAgentService.ListConversationsForCustomerAsync's doc comment for why that's intentional.
+    /// </summary>
+    [Function("AgentListCustomerConversations")]
+    [Authorize("Tenant", "PropertyOwner", "PropertyManager", "Admin")]
+    [OpenApiOperation(operationId: "AgentListCustomerConversations", tags: new[] { "AI Agent" },
+        Summary = "List a specific customer's Sage conversations (last N months, capped)")]
+    [OpenApiParameter(name: "userId", In = ParameterLocation.Path, Required = true, Type = typeof(Guid))]
+    [OpenApiParameter(name: "months", In = ParameterLocation.Query, Required = false, Type = typeof(int),
+        Description = "How many months back to include (default 3).")]
+    [OpenApiParameter(name: "limit", In = ParameterLocation.Query, Required = false, Type = typeof(int),
+        Description = "Max conversations to return (default 50).")]
+    [OpenApiResponseWithBody(statusCode: HttpStatusCode.OK, contentType: "application/json", bodyType: typeof(IReadOnlyList<AgentCustomerConversationSummaryDto>))]
+    public async Task<HttpResponseData> ListCustomerConversations(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "conversations/customer/{userId:guid}")] HttpRequestData req,
+        Guid userId)
+    {
+        try
+        {
+            var q = ParseQueryString(req.Url.Query);
+            var months = int.TryParse(q.GetValueOrDefault("months"), out var m) && m > 0 ? m : 3;
+            var limit = int.TryParse(q.GetValueOrDefault("limit"), out var l) && l > 0 ? Math.Min(l, 50) : 50;
+            var since = DateTime.UtcNow.AddMonths(-months);
+
+            var conversations = await _agentService.ListConversationsForCustomerAsync(userId, since, limit);
+            return await WriteJsonAsync(req, HttpStatusCode.OK, conversations);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "List customer conversations failed");
+            return await WriteJsonAsync(req, HttpStatusCode.InternalServerError, new { error = "Internal server error", message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Fetches one conversation's full replayable history by id alone, for the same cross-customer
+    /// support/review use case as AgentListCustomerConversations - no ownership check (any
+    /// authenticated caller with a recognized role may fetch any conversation id). Use
+    /// AgentGetConversation instead for a user viewing their own history.
+    /// </summary>
+    [Function("AgentGetConversationMessages")]
+    [Authorize("Tenant", "PropertyOwner", "PropertyManager", "Admin")]
+    [OpenApiOperation(operationId: "AgentGetConversationMessages", tags: new[] { "AI Agent" },
+        Summary = "Get the messages in a specific conversation, by conversation id")]
+    [OpenApiParameter(name: "conversationId", In = ParameterLocation.Path, Required = true, Type = typeof(string))]
+    [OpenApiResponseWithBody(statusCode: HttpStatusCode.OK, contentType: "application/json", bodyType: typeof(AgentConversationDetailDto))]
+    public async Task<HttpResponseData> GetConversationMessages(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "conversations/{conversationId}/messages")] HttpRequestData req,
+        string conversationId)
+    {
+        try
+        {
+            var conversation = await _agentService.GetConversationMessagesAsync(conversationId);
+            if (conversation == null)
+                return await WriteJsonAsync(req, HttpStatusCode.NotFound, new { error = "Conversation not found." });
+
+            return await WriteJsonAsync(req, HttpStatusCode.OK, conversation);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Get conversation messages failed");
+            return await WriteJsonAsync(req, HttpStatusCode.InternalServerError, new { error = "Internal server error", message = ex.Message });
+        }
+    }
+
     [Function("AgentHealth")]
     [AllowAnonymous]
     [OpenApiOperation(operationId: "AgentHealth", tags: new[] { "AI Agent" }, Summary = "Get service health status")]

@@ -27,9 +27,17 @@ namespace StayHere.PaymentsService.Mpesa;
 /// POST /payments/mpesa/c2b/validate   Safaricom pre-payment validation          [Anonymous]
 /// POST /payments/mpesa/c2b/confirm    Safaricom post-payment confirmation        [Anonymous]
 ///
-/// BillRefNumber format expected: APP{8-char-hex} (e.g. APPD3A7F1C2)
-/// This is generated during the STK Push initiation and displayed to the customer
-/// on their payment instructions so they can use the same reference for C2B.
+/// BillRefNumber format expected (in priority order):
+///   1. "{ListingCode}-{shortId}" e.g. "KasFla_001-A3F1" - the listing's own human-readable
+///      code plus the first 4 hex chars of the specific application/booking id, shown to a
+///      tenant who owes money so a walk-up paybill payment disambiguates deterministically
+///      even when several applications/bookings are pending on the same listing at once.
+///   2. "{ListingCode}" alone (e.g. "KasFla_001") - auto-matched only when exactly one
+///      application/booking is currently pending on that listing; otherwise the payment is
+///      recorded unmatched-but-listing-scoped for manual admin reconciliation rather than
+///      guessed by amount/recency (a wrong auto-match on money is a real trust incident).
+///   3. Legacy "APP{8-char-hex}"/"STAY{8-char-hex}" (e.g. APPD3A7F1C2) - kept as a fallback
+///      so applications/bookings created before this scheme still reconcile correctly.
 /// </summary>
 public class C2bFunctions
 {
@@ -125,16 +133,11 @@ public class C2bFunctions
             var billRef = root.GetPropertyOrNull("BillRefNumber")?.GetString() ?? string.Empty;
             var transAmount = root.GetPropertyOrNull("TransAmount")?.GetString() ?? "0";
 
-            if (!TryParsePayableRef(billRef, out var prefix, out var shortId))
-            {
-                _log.LogWarning("C2B validation rejected: unrecognised BillRefNumber '{Ref}'.", billRef);
-                return await C2bResponse(req, "C2B00011", "Invalid account number format.");
-            }
-
-            var (app, booking) = await FindPayableByShortId(prefix, shortId);
+            var match = await ResolvePayableAsync(billRef);
+            var (app, booking) = (match.App, match.Booking);
             if (app is null && booking is null)
             {
-                _log.LogWarning("C2B validation rejected: no application/booking matching short ID '{Id}'.", shortId);
+                _log.LogWarning("C2B validation rejected: no application/booking resolved for BillRefNumber '{Ref}'.", billRef);
                 return await C2bResponse(req, "C2B00011", "Account number not found.");
             }
 
@@ -243,10 +246,9 @@ public class C2bFunctions
                 : "C2B_TILL";
 
             // Attempt to match to a TenantApplication or ShortStayBooking via BillRefNumber
-            TenantApplication? app = null;
-            ShortStayBooking? booking = null;
-            if (TryParsePayableRef(billRef, out var prefix, out var shortId))
-                (app, booking) = await FindPayableByShortId(prefix, shortId);
+            var match = await ResolvePayableAsync(billRef);
+            var app = match.App;
+            var booking = match.Booking;
 
             var payment = new RentalPayment
             {
@@ -276,7 +278,15 @@ public class C2bFunctions
 
                 RawCallbackPayload = raw,
                 InitiatedAt = DateTime.UtcNow,
-                ConfirmedAt = DateTime.UtcNow
+                ConfirmedAt = DateTime.UtcNow,
+
+                // Denormalized routing - populated whenever a listing could be identified at
+                // all, even if the specific application/booking on it remains ambiguous (see
+                // ResolvePayableAsync), so an unmatched payment still shows up listing-scoped
+                // in reconciliation instead of fully orphaned.
+                ListingId = match.Listing?.Id,
+                ListingCode = match.Listing?.ListingCode,
+                OwnerId = match.Listing?.OwnerId
             };
 
             _db.RentalPayments.Add(payment);
@@ -319,6 +329,80 @@ public class C2bFunctions
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────────
+
+    /// <summary>Result of resolving a BillRefNumber: the matched application/booking (if any,
+    /// and never both), plus whichever Listing was identified along the way - populated even
+    /// when App/Booking are both null because the listing's own code matched but which
+    /// specific pending record it's for was ambiguous (see ResolvePayableAsync).</summary>
+    private sealed record PayableMatch(TenantApplication? App, ShortStayBooking? Booking, Listing? Listing);
+
+    /// <summary>
+    /// Resolves a BillRefNumber against, in order: the new "{ListingCode}-{shortId}"/
+    /// "{ListingCode}" scheme (see this file's class-level doc comment), then the legacy
+    /// "APP{hex8}"/"STAY{hex8}" scheme for anything created before this change.
+    /// </summary>
+    private async Task<PayableMatch> ResolvePayableAsync(string billRef)
+    {
+        if (string.IsNullOrWhiteSpace(billRef)) return new PayableMatch(null, null, null);
+        var trimmed = billRef.Trim();
+
+        // ListingCode itself never contains a hyphen (it's "{initials}_{seq}" or a legacy
+        // "P####"/"L####" code), so splitting on the last hyphen unambiguously separates an
+        // optional short-id disambiguation suffix from the listing code.
+        var hyphenIdx = trimmed.LastIndexOf('-');
+        var candidateCode = hyphenIdx > 0 ? trimmed[..hyphenIdx] : trimmed;
+        var candidateShortId = hyphenIdx > 0 ? trimmed[(hyphenIdx + 1)..].ToUpperInvariant() : null;
+
+        var listing = await _db.Listings.FirstOrDefaultAsync(l => l.ListingCode == candidateCode);
+        if (listing is not null)
+        {
+            if (!string.IsNullOrEmpty(candidateShortId))
+            {
+                var app = await _db.TenantApplications
+                    .Where(a => a.ListingId == listing.Id
+                                && a.Id.ToString().Replace("-", "").ToUpper().StartsWith(candidateShortId))
+                    .FirstOrDefaultAsync();
+                if (app is not null) return new PayableMatch(app, null, listing);
+
+                var taggedBooking = await _db.ShortStayBookings
+                    .Where(b => b.ListingId == listing.Id
+                                && b.Id.ToString().Replace("-", "").ToUpper().StartsWith(candidateShortId))
+                    .FirstOrDefaultAsync();
+                return new PayableMatch(null, taggedBooking, listing);
+            }
+
+            // Bare listing code (payer ignored/never saw the shortId suffix) - only
+            // auto-match when there's exactly one pending record on this listing. A wrong
+            // auto-match moves money to the wrong place, which is a real trust incident, not
+            // a cosmetic bug, so a genuine multi-candidate ambiguity is never guessed at.
+            var pendingApps = await _db.TenantApplications
+                .Where(a => a.ListingId == listing.Id && (a.Status == "TermsAccepted" || a.Status == "PaymentPending"))
+                .ToListAsync();
+            var pendingBookings = await _db.ShortStayBookings
+                .Where(b => b.ListingId == listing.Id && b.Status == "PendingPayment")
+                .ToListAsync();
+
+            if (pendingApps.Count + pendingBookings.Count == 1)
+            {
+                return pendingApps.Count == 1
+                    ? new PayableMatch(pendingApps[0], null, listing)
+                    : new PayableMatch(null, pendingBookings[0], listing);
+            }
+
+            // Zero or multiple candidates - listing identified, but which specific record
+            // this money belongs to isn't. Recorded unmatched-but-listing-scoped by the
+            // caller (RentalPayment.ListingId still gets set from match.Listing).
+            return new PayableMatch(null, null, listing);
+        }
+
+        if (TryParsePayableRef(trimmed, out var prefix, out var shortId))
+        {
+            var (legacyApp, legacyBooking) = await FindPayableByShortId(prefix, shortId);
+            return new PayableMatch(legacyApp, legacyBooking, null);
+        }
+
+        return new PayableMatch(null, null, null);
+    }
 
     /// <summary>
     /// BillRefNumber format: APP{first 8 hex chars of a TenantApplication Guid, uppercase} for a

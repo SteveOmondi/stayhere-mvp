@@ -213,6 +213,14 @@ variable "anthropic_floor_plan_model" {
   default = "claude-sonnet-5-5"
 }
 
+# Sage's own chat/tool-calling model (AgentChat) - distinct from the floor-plan-analysis
+# model above. Defaults to Haiku (claude-haiku-5-5): the fastest/cheapest current Claude
+# tier, chosen for Sage's tool-heavy conversational chat path.
+variable "anthropic_chat_model" {
+  type    = string
+  default = "claude-haiku-5-5"
+}
+
 variable "google_floor_plan_model" {
   type    = string
   default = "gemini-flash-latest"

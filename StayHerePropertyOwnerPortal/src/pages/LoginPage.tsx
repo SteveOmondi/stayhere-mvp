@@ -101,7 +101,7 @@ export function LoginPage() {
     return {
       email: String(u.email ?? (method === "email" ? email : "")),
       name:  String(u.fullName ?? u.name ?? (method === "email" ? email.split("@")[0] : phone)),
-      role:  roles[0] ?? "PropertyOwner",
+      role:  roles.find(r => r.toLowerCase() === "propertyowner") ?? roles[0] ?? "PropertyOwner",
       userId: String(u.id ?? u.userId ?? ""),
     };
   }

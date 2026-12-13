@@ -305,14 +305,19 @@ export type PropertyTerms = {
   securityDepositTerms?: string; securityDeposit?: number; adminFee?: number;
   waterDeposit?: number; electricityDeposit?: number; tokenDeposit?: number; garbageDeposit?: number;
   currency?: string;
+  /** @deprecated Legacy, read-only — no longer editable. Payment routing uses platformPaybill + listingAccountReference. */
   mpesaPaybill?: string; mpesaTill?: string; mpesaAccountNumber?: string;
+  /** Read-only, computed: the one shared platform M-Pesa paybill (from Mpesa:ShortCode config). */
+  readonly platformPaybill?: string;
+  /** Read-only, computed: this listing's own ListingCode, used as the M-Pesa account reference. */
+  readonly listingAccountReference?: string;
   bankName?: string; bankAccountName?: string; bankAccountNumber?: string;
   bankBranch?: string; paymentInstructions?: string;
   onboardingInstructions?: string; accessInstructions?: string; itemsToCarry?: string;
   createdAt: string; updatedAt: string;
 };
 
-export type UpsertTermsBody = Partial<Omit<PropertyTerms, "id" | "listingId" | "isActive" | "createdAt" | "updatedAt">>;
+export type UpsertTermsBody = Partial<Omit<PropertyTerms, "id" | "listingId" | "isActive" | "createdAt" | "updatedAt" | "platformPaybill" | "listingAccountReference">>;
 
 export const termsApi = {
   getByListing: (listingId: string) =>
@@ -341,6 +346,20 @@ export const paymentApi = {
     req<RentalPayment>(loadConfig().propertyApiBase, `payments/${paymentId}/confirm`, { method: "PATCH" }),
 };
 
+/** GET payments/owner/{ownerId} — PaymentsService's read-only reconciliation list, scoped to
+ * this owner's own payments (routed via RentalPayment.OwnerId, resolved at confirmation/match
+ * time). Separate from paymentApi above, which targets propertyApiBase/applications/{id} for an
+ * individual application's payment status rather than the owner's full payment history. */
+export const ownerPaymentsApi = {
+  list: (ownerId: string, params: { status?: string; page?: number; pageSize?: number } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set("status", params.status);
+    qs.set("page", String(params.page ?? 1));
+    qs.set("pageSize", String(params.pageSize ?? 10));
+    return req<unknown>(loadConfig().paymentsApiBase, `payments/owner/${ownerId}?${qs.toString()}`);
+  },
+};
+
 /* ══ Static / Categories ═══════════════════════════════════ */
 export type FurnitureCatalogItemDto = {
   id: string;
@@ -352,7 +371,13 @@ export type FurnitureCatalogItemDto = {
   icon: string;
 };
 
+export type TaxonomyUnitType = { id: string; name: string; slug?: string | null; sortOrder: number };
+export type TaxonomySubcategory = { id: string; name: string; slug?: string | null; sortOrder: number; unitTypes: TaxonomyUnitType[] };
+export type TaxonomyCategory = { id: string; name: string; slug?: string | null; description?: string | null; sortOrder: number; subcategories: TaxonomySubcategory[] };
+
 export const staticApi = {
+  /** GET /taxonomy — active Category → Subcategory → UnitType tree. */
+  taxonomy: () => req<TaxonomyCategory[]>(loadConfig().staticApiBase, "taxonomy"),
   categories: () => req<unknown[]>(loadConfig().staticApiBase, "categories"),
   subcategoriesByCategory: (categoryId: string) =>
     req<unknown[]>(loadConfig().staticApiBase, `subcategories/category/${categoryId}`),

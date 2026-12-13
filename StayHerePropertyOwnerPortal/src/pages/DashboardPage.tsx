@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { propertiesApi, listingsApi, applicationApi, shortStayApi, ApiError, type ShortStayBooking } from "../lib/api";
+import { propertiesApi, listingsApi, applicationApi, shortStayApi, ownerPaymentsApi, ApiError, type ShortStayBooking } from "../lib/api";
 import { asPaginated } from "../lib/paginated";
 import { useOwner } from "../context/OwnerContext";
 import {
@@ -9,6 +9,50 @@ import {
   IcoMapPin, IcoChevRight, IcoVacant, IcoTeam, IcoRefresh,
   IcoActivity, IcoNotice, IcoOnboard, IcoKey,
 } from "../components/icons";
+
+type RecentPaymentRow = {
+  id: string;
+  listingCode?: string;
+  paymentType?: string;
+  amount: number;
+  currency?: string;
+  method?: string;
+  status?: string;
+  transactionSource?: string;
+  mpesaReceiptNumber?: string;
+  billRefNumber?: string;
+  initiatedAt?: string;
+  isUnmatched?: boolean;
+};
+
+function mapPaymentRow(r: unknown): RecentPaymentRow | null {
+  if (!r || typeof r !== "object") return null;
+  const x = r as Record<string, unknown>;
+  if (!x.id) return null;
+  return {
+    id: String(x.id),
+    listingCode: x.listingCode ? String(x.listingCode) : undefined,
+    paymentType: x.paymentType ? String(x.paymentType) : undefined,
+    amount: Number(x.amount) || 0,
+    currency: x.currency ? String(x.currency) : undefined,
+    method: x.method ? String(x.method) : undefined,
+    status: x.status ? String(x.status) : undefined,
+    transactionSource: x.transactionSource ? String(x.transactionSource) : undefined,
+    mpesaReceiptNumber: x.mpesaReceiptNumber ? String(x.mpesaReceiptNumber) : undefined,
+    billRefNumber: x.billRefNumber ? String(x.billRefNumber) : undefined,
+    initiatedAt: x.initiatedAt ? String(x.initiatedAt) : undefined,
+    isUnmatched: Boolean(x.isUnmatched),
+  };
+}
+
+function paymentStatusBadge(status?: string) {
+  if (!status) return <span className="badge badge-neutral">Unknown</span>;
+  const s = status.toLowerCase();
+  if (s === "confirmed") return <span className="badge badge-success">{status}</span>;
+  if (s === "pending" || s === "initiated") return <span className="badge badge-warning">{status}</span>;
+  if (s === "failed") return <span className="badge badge-error">{status}</span>;
+  return <span className="badge badge-neutral">{status}</span>;
+}
 
 /* ── Animated counter hook ───────────────────────────────── */
 function useCounter(target: number, duration = 1000) {
@@ -101,6 +145,8 @@ export function DashboardPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [stayBookings, setStayBookings] = useState<ShortStayBooking[]>([]);
   const [shortStayListingCount, setShortStayListingCount] = useState(0);
+  const [recentPayments, setRecentPayments] = useState<RecentPaymentRow[]>([]);
+  const [paymentsLoading, setPaymentsLoading] = useState(true);
 
   const propCount   = useCounter(stats.loading ? 0 : stats.properties, 800);
   const listCount   = useCounter(stats.loading ? 0 : stats.listings, 900);
@@ -146,6 +192,26 @@ export function DashboardPage() {
     void refresh(controller.signal);
     return () => controller.abort();
   }, [reloadKey, userId]);
+
+  // Recent payments — scoped to THIS owner's PropertyOwner.Id (owner.id), not the auth userId
+  // used above, since RentalPayment.OwnerId is resolved from the listing's owner, not the user.
+  useEffect(() => {
+    if (!owner?.id) { setRecentPayments([]); setPaymentsLoading(false); return; }
+    let cancelled = false;
+    (async () => {
+      setPaymentsLoading(true);
+      try {
+        const data = await ownerPaymentsApi.list(owner.id, { page: 1, pageSize: 5 });
+        const p = asPaginated<unknown>(data);
+        if (!cancelled) setRecentPayments((p?.items ?? []).map(mapPaymentRow).filter(Boolean) as RecentPaymentRow[]);
+      } catch (e) {
+        if (!cancelled) toast(e instanceof ApiError ? e.message : "Failed to load recent payments", "error");
+      } finally {
+        if (!cancelled) setPaymentsLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [owner?.id, reloadKey, toast]);
 
   const STAT_CARDS = [
     { label: "Properties",  val: propCount,   raw: stats.properties, Icon: IcoBuilding, color: "#0d9488", spark: [2,3,2,4,3,5,4,6],    to: "/properties" },
@@ -458,6 +524,67 @@ export function DashboardPage() {
             })}
           </div>
         </div>
+      </div>
+
+      {/* ── Recent Payments (read-only, scoped to this owner) ─────── */}
+      <div className="card p-5 animate-slide-up-4">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-semibold text-brand-900 flex items-center gap-1.5">
+            <IcoWallet size={15} className="text-brand-teal" />Recent Payments
+          </h3>
+        </div>
+        {paymentsLoading ? (
+          <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="flex gap-3"><div className="flex-1 space-y-2"><div className="skeleton h-4 w-2/3" /><div className="skeleton h-3 w-1/2" /></div></div>
+          ))}</div>
+        ) : recentPayments.length === 0 ? (
+          <div className="text-center py-8">
+            <IcoWallet size={26} className="mx-auto mb-2 text-brand-200" />
+            <p className="text-sm text-brand-400">No payments yet</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto -mx-1">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-left text-brand-400 uppercase tracking-wide text-[10px]">
+                  <th className="px-1 py-1.5">Status</th>
+                  <th className="px-1 py-1.5">Listing</th>
+                  <th className="px-1 py-1.5">Type</th>
+                  <th className="px-1 py-1.5 text-right">Amount</th>
+                  <th className="px-1 py-1.5">Reference</th>
+                  <th className="px-1 py-1.5">Date</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-black/[0.05]">
+                {recentPayments.map(p => (
+                  <tr key={p.id}>
+                    <td className="px-1 py-1.5">
+                      <div className="flex items-center gap-1">
+                        {paymentStatusBadge(p.status)}
+                        {p.isUnmatched && (
+                          <span className="badge badge-warning text-[9px]" title="Not yet matched to a lease/booking — contact support if this looks wrong">
+                            Unmatched
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-1 py-1.5 font-mono text-brand-700">{p.listingCode ?? "—"}</td>
+                    <td className="px-1 py-1.5 text-brand-600">{p.paymentType ?? "—"}</td>
+                    <td className="px-1 py-1.5 text-right font-semibold text-brand-900">
+                      {p.amount.toLocaleString()} {p.currency ?? ""}
+                    </td>
+                    <td className="px-1 py-1.5 font-mono text-[10px] text-brand-500">
+                      {p.mpesaReceiptNumber ?? p.billRefNumber ?? "—"}
+                    </td>
+                    <td className="px-1 py-1.5 text-brand-500">
+                      {p.initiatedAt ? new Date(p.initiatedAt).toLocaleDateString() : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* ── Activity feed ──────────────────────────────────── */}

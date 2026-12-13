@@ -10,6 +10,8 @@ using StayHere.Application.Onboarding.Services;
 using Microsoft.Azure.WebJobs.Extensions.OpenApi.Core.Attributes;
 using Microsoft.OpenApi.Models;
 using StayHere.Shared.Attributes;
+using StayHere.Shared.Middleware;
+using StayHere.Domain.Entities;
 
 namespace StayHere.AuthService.Functions;
 
@@ -60,6 +62,22 @@ public class SignupAndOnboardFunctions
                 return bad;
             }
 
+            // Anonymous sign-up may only pick a self-service role; anything else needs an Admin token.
+            // Checked before the account is created so a rejected request leaves nothing behind.
+            var (_, callerIsAdmin) = req.FunctionContext.GetCaller();
+            if (!Enum.TryParse<UserRole>(request.Role, true, out var requestedRole))
+            {
+                var bad = req.CreateResponse(HttpStatusCode.BadRequest);
+                await bad.WriteAsJsonAsync(new { Succeeded = false, Message = $"Invalid role: {request.Role}" });
+                return bad;
+            }
+            if (!callerIsAdmin && !OnboardingService.SelfServiceRoles.Contains(requestedRole))
+            {
+                var forbidden = req.CreateResponse(HttpStatusCode.Forbidden);
+                await forbidden.WriteAsJsonAsync(new { Succeeded = false, Message = $"The {requestedRole} role can only be assigned by an Admin." });
+                return forbidden;
+            }
+
             // Step 1: register the auth user
             UserDto user;
             try
@@ -86,7 +104,7 @@ public class SignupAndOnboardFunctions
                     request.Role,
                     request.FullName,
                     request.PhoneNumber ?? string.Empty,
-                    request.Email));
+                    request.Email), user.Id, callerIsAdmin);
             }
             catch (Exception ex)
             {

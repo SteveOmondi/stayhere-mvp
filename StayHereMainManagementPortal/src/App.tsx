@@ -13,9 +13,11 @@ import { CustomerDetailPage } from "./pages/CustomerDetailPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { AgentsCaretakersPage } from "./pages/AgentsCaretakersPage";
 import { AnalyticsPage } from "./pages/AnalyticsPage";
+import { ReconciliationPage } from "./pages/ReconciliationPage";
 import { AiAgentPage } from "./pages/AiAgentPage";
 import { CategoriesPage } from "./pages/CategoriesPage";
 import { SubcategoriesPage } from "./pages/SubcategoriesPage";
+import { UnitTypesPage } from "./pages/UnitTypesPage";
 import { UserManagementPage } from "./pages/UserManagementPage";
 import { ReferenceDataPage } from "./pages/ReferenceDataPage";
 import { usePortal } from "./context/PortalContext";
@@ -59,12 +61,14 @@ export default function App() {
         {/* Intelligence */}
         <Route path="analytics"  element={<AnalyticsPage />} />
         <Route path="ai-agent"   element={<AiAgentPage />} />
+        <Route path="payments"   element={<ReconciliationPage />} />
 
         {/* System */}
         <Route path="users"          element={<UserManagementPage />} />
         <Route path="reference-data" element={<ReferenceDataPage />} />
         <Route path="categories"     element={<CategoriesPage />} />
         <Route path="subcategories"  element={<SubcategoriesPage />} />
+        <Route path="unit-types"     element={<UnitTypesPage />} />
         <Route path="settings"       element={<SettingsPage />} />
       </Route>
 

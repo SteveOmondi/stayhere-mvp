@@ -93,7 +93,11 @@ public class StkPushFunctions
                 if (amount <= 0)
                     return await Error(req, HttpStatusCode.BadRequest, "amount must be greater than zero.");
 
-                var accountReference = $"STAY{booking.Id.ToString("N")[..8].ToUpper()}";
+                var listing = await _db.Listings.FirstOrDefaultAsync(l => l.Id == booking.ListingId);
+                // The listing's own code (e.g. "KasFla_001") replaces the opaque STAY{hex8} scheme
+                // as the human-readable AccountReference shown on the payer's phone - matching this
+                // callback stays keyed on MpesaCheckoutRequestId below, unaffected either way.
+                var accountReference = listing?.ListingCode ?? $"STAY{booking.Id.ToString("N")[..8].ToUpper()}";
 
                 var stkResult = await _mpesa.InitiateStkPushAsync(phone, amount, accountReference);
                 payment = new RentalPayment
@@ -110,7 +114,11 @@ public class StkPushFunctions
                     MerchantRequestId = stkResult.MerchantRequestId,
                     MpesaCheckoutRequestId = stkResult.CheckoutRequestId,
                     Notes = stkResult.Success ? null : stkResult.ErrorMessage,
-                    InitiatedAt = DateTime.UtcNow
+                    InitiatedAt = DateTime.UtcNow,
+                    ListingId = listing?.Id,
+                    ListingCode = listing?.ListingCode,
+                    OwnerId = listing?.OwnerId,
+                    AccountReferenceSent = accountReference
                 };
 
                 booking.UpdatedAt = DateTime.UtcNow;
@@ -149,7 +157,9 @@ public class StkPushFunctions
                     return await Error(req, HttpStatusCode.BadRequest,
                         "amount must be greater than zero. Provide it explicitly or configure PropertyTerms.");
 
-                var accountReference = $"APP{app.Id.ToString("N")[..8].ToUpper()}";
+                var listing = await _db.Listings.FirstOrDefaultAsync(l => l.Id == app.ListingId);
+                // Same reasoning as the short-stay branch above - listing code replaces APP{hex8}.
+                var accountReference = listing?.ListingCode ?? $"APP{app.Id.ToString("N")[..8].ToUpper()}";
 
                 var stkResult = await _mpesa.InitiateStkPushAsync(phone, amount, accountReference);
                 payment = new RentalPayment
@@ -166,7 +176,11 @@ public class StkPushFunctions
                     MerchantRequestId = stkResult.MerchantRequestId,
                     MpesaCheckoutRequestId = stkResult.CheckoutRequestId,
                     Notes = stkResult.Success ? null : stkResult.ErrorMessage,
-                    InitiatedAt = DateTime.UtcNow
+                    InitiatedAt = DateTime.UtcNow,
+                    ListingId = listing?.Id,
+                    ListingCode = listing?.ListingCode,
+                    OwnerId = listing?.OwnerId,
+                    AccountReferenceSent = accountReference
                 };
 
                 app.Status = "PaymentPending";

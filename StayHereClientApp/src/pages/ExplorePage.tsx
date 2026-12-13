@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   listingsApi, staticApi, asListingArray,
-  type SearchBody, type Listing, type CategoryOption, type SubcategoryOption,
+  type SearchBody, type Listing, type TaxonomyCategory,
 } from "../lib/api";
 import { listingLocation as getListingLocation } from "../lib/format";
 import { useApp } from "../context/AppContext";
@@ -52,19 +52,19 @@ function FiltersPanel({
   filters,
   onChange,
   onReset,
-  categories,
-  subcategories,
-  subcategoriesLoading,
+  taxonomy,
 }: {
   filters: SearchBody;
   onChange: (k: keyof SearchBody, v: unknown) => void;
   onReset: () => void;
-  categories: CategoryOption[];
-  subcategories: SubcategoryOption[];
-  subcategoriesLoading: boolean;
+  taxonomy: TaxonomyCategory[];
 }) {
   const selectedCategoryId = (filters.categoryId as string | undefined) ?? "";
   const selectedSubcategoryId = (filters.subcategoryId as string | undefined) ?? "";
+  const selectedUnitTypeId = (filters.unitTypeId as string | undefined) ?? "";
+  const categories = taxonomy;
+  const subcategories = taxonomy.find((c) => c.id === selectedCategoryId)?.subcategories ?? [];
+  const unitTypes = subcategories.find((s) => s.id === selectedSubcategoryId)?.unitTypes ?? [];
 
   return (
     <div className="space-y-6">
@@ -81,6 +81,7 @@ function FiltersPanel({
                 const next = selectedCategoryId === c.id ? undefined : c.id;
                 onChange("categoryId", next);
                 onChange("subcategoryId", undefined);
+                onChange("unitTypeId", undefined);
               }}
               className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
                 selectedCategoryId === c.id
@@ -108,20 +109,17 @@ function FiltersPanel({
             <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-brand-muted">
               Subcategory
             </label>
-            {subcategoriesLoading ? (
-              <div className="flex items-center gap-2 text-xs text-brand-muted py-1">
-                <IcoLoader size={12} className="animate-spin" /> Loading subcategories…
-              </div>
-            ) : subcategories.length === 0 ? (
+            {subcategories.length === 0 ? (
               <p className="text-xs text-brand-muted/60 py-1">No subcategories for this category.</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {subcategories.map((s) => (
                   <button
                     key={s.id}
-                    onClick={() =>
-                      onChange("subcategoryId", selectedSubcategoryId === s.id ? undefined : s.id)
-                    }
+                    onClick={() => {
+                      onChange("subcategoryId", selectedSubcategoryId === s.id ? undefined : s.id);
+                      onChange("unitTypeId", undefined);
+                    }}
                     className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
                       selectedSubcategoryId === s.id
                         ? "border-brand-gold bg-brand-gold/15 text-brand-gold"
@@ -133,6 +131,39 @@ function FiltersPanel({
                 ))}
               </div>
             )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Unit type — only when the selected subcategory has unit types */}
+      <AnimatePresence>
+        {unitTypes.length > 0 && (
+          <motion.div
+            key="unittypes"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.18 }}
+            className="overflow-hidden"
+          >
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-brand-muted">
+              Unit Type
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {unitTypes.map((u) => (
+                <button
+                  key={u.id}
+                  onClick={() => onChange("unitTypeId", selectedUnitTypeId === u.id ? undefined : u.id)}
+                  className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
+                    selectedUnitTypeId === u.id
+                      ? "border-white/60 bg-white/10 text-white"
+                      : "border-white/10 text-brand-muted hover:border-white/30 hover:text-white"
+                  }`}
+                >
+                  {u.name}
+                </button>
+              ))}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -330,6 +361,7 @@ const EMPTY_FILTERS: SearchBody = {
   location: undefined,
   categoryId: undefined,
   subcategoryId: undefined,
+  unitTypeId: undefined,
 };
 
 export function ExplorePage() {
@@ -337,7 +369,13 @@ export function ExplorePage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
-  const [filters, setFilters] = useState<SearchBody>(EMPTY_FILTERS);
+  // ?category=&subcategory=&unitType= (taxonomy ids) seed the filters, e.g. from the home page tiles.
+  const [filters, setFilters] = useState<SearchBody>(() => ({
+    ...EMPTY_FILTERS,
+    categoryId: searchParams.get("category") ?? undefined,
+    subcategoryId: searchParams.get("subcategory") ?? undefined,
+    unitTypeId: searchParams.get("unitType") ?? undefined,
+  }));
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -354,31 +392,16 @@ export function ExplorePage() {
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Category / subcategory data
-  const [categories, setCategories] = useState<CategoryOption[]>([]);
-  const [subcategories, setSubcategories] = useState<SubcategoryOption[]>([]);
-  const [subcategoriesLoading, setSubcategoriesLoading] = useState(false);
+  const [taxonomy, setTaxonomy] = useState<TaxonomyCategory[]>([]);
 
   const observerRef = useRef<IntersectionObserver | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-  // Load categories once on mount
   useEffect(() => {
-    staticApi.categories()
-      .then(setCategories)
+    staticApi.taxonomy()
+      .then((t) => setTaxonomy(Array.isArray(t) ? t : []))
       .catch(() => {/* non-fatal */});
   }, []);
-
-  // Load subcategories when selected category changes
-  useEffect(() => {
-    const catId = filters.categoryId as string | undefined;
-    if (!catId) { setSubcategories([]); return; }
-    setSubcategoriesLoading(true);
-    staticApi.subcategoriesByCategory(catId)
-      .then(setSubcategories)
-      .catch(() => setSubcategories([]))
-      .finally(() => setSubcategoriesLoading(false));
-  }, [filters.categoryId]);
 
   const activeFilterCount = Object.entries(filters).filter(([, v]) =>
     Array.isArray(v) ? v.length > 0 : v !== undefined && v !== ""
@@ -455,7 +478,6 @@ export function ExplorePage() {
   function resetFilters() {
     setFilters(EMPTY_FILTERS);
     setQuery("");
-    setSubcategories([]);
   }
 
   function handleSearch(e: React.FormEvent) {
@@ -471,12 +493,11 @@ export function ExplorePage() {
   }
 
   // Active filter chips (for the strip above results)
-  const activeCategoryName = categories.find(
-    (c) => c.id === (filters.categoryId as string | undefined)
-  )?.name;
-  const activeSubcategoryName = subcategories.find(
-    (s) => s.id === (filters.subcategoryId as string | undefined)
-  )?.name;
+  const activeCategory = taxonomy.find((c) => c.id === filters.categoryId);
+  const activeSubcategory = activeCategory?.subcategories.find((s) => s.id === filters.subcategoryId);
+  const activeCategoryName = activeCategory?.name;
+  const activeSubcategoryName = activeSubcategory?.name;
+  const activeUnitTypeName = activeSubcategory?.unitTypes.find((u) => u.id === filters.unitTypeId)?.name;
 
   return (
     <div className="min-h-screen pb-20">
@@ -548,9 +569,7 @@ export function ExplorePage() {
                     filters={filters}
                     onChange={updateFilter}
                     onReset={resetFilters}
-                    categories={categories}
-                    subcategories={subcategories}
-                    subcategoriesLoading={subcategoriesLoading}
+                    taxonomy={taxonomy}
                   />
                 </div>
               </div>
@@ -574,13 +593,13 @@ export function ExplorePage() {
           </div>
 
           {/* Active filter chips */}
-          {(activeCategoryName || activeSubcategoryName) && (
+          {(activeCategoryName || activeSubcategoryName || activeUnitTypeName) && (
             <div className="flex flex-wrap items-center gap-2">
               {activeCategoryName && (
                 <span className="flex items-center gap-1.5 rounded-full border border-brand-teal/40 bg-brand-teal/10 px-3 py-1 text-xs font-medium text-brand-teallight">
                   {activeCategoryName}
                   <button
-                    onClick={() => { updateFilter("categoryId", undefined); updateFilter("subcategoryId", undefined); }}
+                    onClick={() => { updateFilter("categoryId", undefined); updateFilter("subcategoryId", undefined); updateFilter("unitTypeId", undefined); }}
                     className="opacity-60 hover:opacity-100"
                   >
                     <IcoX size={11} />
@@ -591,7 +610,18 @@ export function ExplorePage() {
                 <span className="flex items-center gap-1.5 rounded-full border border-brand-gold/40 bg-brand-gold/10 px-3 py-1 text-xs font-medium text-brand-gold">
                   {activeSubcategoryName}
                   <button
-                    onClick={() => updateFilter("subcategoryId", undefined)}
+                    onClick={() => { updateFilter("subcategoryId", undefined); updateFilter("unitTypeId", undefined); }}
+                    className="opacity-60 hover:opacity-100"
+                  >
+                    <IcoX size={11} />
+                  </button>
+                </span>
+              )}
+              {activeUnitTypeName && (
+                <span className="flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium text-white">
+                  {activeUnitTypeName}
+                  <button
+                    onClick={() => updateFilter("unitTypeId", undefined)}
                     className="opacity-60 hover:opacity-100"
                   >
                     <IcoX size={11} />
@@ -601,7 +631,7 @@ export function ExplorePage() {
             </div>
           )}
 
-          {activeFilterCount > 0 && !activeCategoryName && !activeSubcategoryName && (
+          {activeFilterCount > 0 && !activeCategoryName && !activeSubcategoryName && !activeUnitTypeName && (
             <button
               onClick={resetFilters}
               className="flex items-center gap-1.5 text-sm text-brand-muted hover:text-white transition"
@@ -690,7 +720,7 @@ export function ExplorePage() {
                       <IcoLocation size={13} className="text-brand-teal shrink-0" />
                       {getListingLocation(l)}
                     </div>
-                    {(l.categoryName || l.subcategoryName) && (
+                    {(l.categoryName || l.subcategoryName || l.unitTypeName) && (
                       <div className="mt-1 flex gap-1.5">
                         {l.categoryName && (
                           <span className="rounded-md bg-brand-teal/10 px-2 py-0.5 text-[10px] font-medium text-brand-teallight">
@@ -700,6 +730,11 @@ export function ExplorePage() {
                         {l.subcategoryName && (
                           <span className="rounded-md bg-brand-gold/10 px-2 py-0.5 text-[10px] font-medium text-brand-gold">
                             {l.subcategoryName}
+                          </span>
+                        )}
+                        {l.unitTypeName && (
+                          <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-medium text-white/80">
+                            {l.unitTypeName}
                           </span>
                         )}
                       </div>

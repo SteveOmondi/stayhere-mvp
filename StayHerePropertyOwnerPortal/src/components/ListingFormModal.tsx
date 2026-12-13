@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import {
-  listingsApi, propertiesApi, staticApi, uploadApi, uploadToR2,
+  listingsApi, propertiesApi, uploadApi, uploadToR2,
   termsApi, ApiError,
 } from "../lib/api";
 import type { UpsertTermsBody } from "../lib/api";
@@ -12,11 +12,10 @@ import type { ImageSection } from "./StructuredImageUploader";
 import { FloorPlanEditorModal, type FloorPlanPayload } from "./FloorPlanEditorModal";
 import { sqftToSqm } from "../lib/floorPlanGeometry";
 import { compressImageFile } from "../lib/imageCompression";
+import { TaxonomySelect, useTaxonomy } from "./TaxonomySelect";
 
 /* ─── types ─── */
-type PropertyOption = { id: string; buildingName: string; sharedAmenities?: string[] };
-type CategoryOption = { id: string; name: string };
-type SubcategoryOption = { id: string; name: string };
+type PropertyOption = { id: string; buildingName: string; sharedAmenities?: string[]; categoryId?: string; subcategoryId?: string };
 type ImgSlot = { file?: File; url?: string; uploading: boolean; error?: string };
 
 export type ListingFormModalProps = {
@@ -41,7 +40,6 @@ const LISTING_IMAGE_SECTIONS: ImageSection[] = [
   { key: "other",      label: "Other" },
 ];
 
-const PROPERTY_TYPES = ["Apartment", "House", "Studio", "Bedsitter", "Commercial"];
 const LISTING_TYPES  = ["Rent", "Sale", "ShortStay", "Lease"];
 
 /** Tenure only applies to Sale/Rent listings - ShortStay/Lease have no Tenure field at all. */
@@ -58,18 +56,21 @@ const TENURE_OPTIONS: Record<string, { value: string; label: string }[]> = {
 
 const EMPTY_FORM = {
   propertyId: "", title: "", price: "", bedrooms: "1", bathrooms: "1",
-  propertyType: "Apartment", listingType: "Rent", description: "",
+  listingType: "Rent", description: "",
   unitNumber: "", floorNumber: "0", sizeSqft: "",
-  categoryId: "", subcategoryId: "", tenure: "",
+  categoryId: "", subcategoryId: "", unitTypeId: "", tenure: "",
 };
 
 const EMPTY_TERMS = {
   minLeasePeriod: "", noticePeriod: "",
   securityDeposit: "", waterDeposit: "", electricityDeposit: "",
   tokenDeposit: "", garbageDeposit: "", adminFee: "",
-  mpesaPaybill: "", mpesaTill: "", mpesaAccountNumber: "",
   bankName: "", bankAccountName: "", bankAccountNumber: "", bankBranch: "",
 };
+
+/** Read-only M-Pesa routing info computed by the backend from the shared paybill + this listing's own code. */
+type PaymentRoutingInfo = { platformPaybill?: string; listingAccountReference?: string };
+const EMPTY_PAYMENT_ROUTING: PaymentRoutingInfo = {};
 
 const EMPTY_IMG = (): ImgSlot => ({ uploading: false });
 
@@ -88,9 +89,6 @@ function buildTermsBody(t: typeof EMPTY_TERMS): UpsertTermsBody | null {
     electricityDeposit: t.electricityDeposit ? Number(t.electricityDeposit) : undefined,
     tokenDeposit:       t.tokenDeposit       ? Number(t.tokenDeposit)       : undefined,
     garbageDeposit:     t.garbageDeposit     ? Number(t.garbageDeposit)     : undefined,
-    mpesaPaybill:       t.mpesaPaybill       || undefined,
-    mpesaTill:          t.mpesaTill          || undefined,
-    mpesaAccountNumber: t.mpesaAccountNumber || undefined,
     bankName:           t.bankName           || undefined,
     bankAccountName:    t.bankAccountName    || undefined,
     bankAccountNumber:  t.bankAccountNumber  || undefined,
@@ -112,6 +110,7 @@ export function ListingFormModal({
   const [structuredImages, setStructuredImages] = useState<Record<string, string[]>>(emptyStructured);
   const [terms, setTerms] = useState(EMPTY_TERMS);
   const [termsOpen, setTermsOpen] = useState(false);
+  const [paymentRouting, setPaymentRouting] = useState<PaymentRoutingInfo>(EMPTY_PAYMENT_ROUTING);
   const [primaryImg, setPrimaryImg] = useState<ImgSlot>(EMPTY_IMG());
   const [floorPlan, setFloorPlan] = useState<FloorPlanPayload | null>(null);
   const [floorPlanEditorOpen, setFloorPlanEditorOpen] = useState(false);
@@ -124,8 +123,7 @@ export function ListingFormModal({
 
   /* ── reference data ── */
   const [properties, setProperties]   = useState<PropertyOption[]>([]);
-  const [categories, setCategories]   = useState<CategoryOption[]>([]);
-  const [subcategories, setSubcategories] = useState<SubcategoryOption[]>([]);
+  const taxonomy = useTaxonomy();
 
   /* ── reset whenever the modal opens ── */
   function reset() {
@@ -133,11 +131,11 @@ export function ListingFormModal({
     setStructuredImages(emptyStructured());
     setTerms(EMPTY_TERMS);
     setTermsOpen(false);
+    setPaymentRouting(EMPTY_PAYMENT_ROUTING);
     setPrimaryImg(EMPTY_IMG());
     setFloorPlan(null);
     setInheritedAmenities([]);
     setEditTermsId(null);
-    setSubcategories([]);
   }
 
   /* ── load reference data + (if edit) full listing details ── */
@@ -145,11 +143,9 @@ export function ListingFormModal({
     if (!open || !userId) return;
     reset();
 
-    // Load properties + categories in parallel
     Promise.allSettled([
       propertiesApi.byOwner(userId, 1, 50),
-      staticApi.categories(),
-    ]).then(([pd, cats]) => {
+    ]).then(([pd]) => {
       if (pd.status === "fulfilled") {
         const pg = asPaginated<unknown>(pd.value);
         const raw = (pg?.items ?? (Array.isArray(pd.value) ? pd.value : [])) as unknown[];
@@ -159,13 +155,9 @@ export function ListingFormModal({
             id: String(r.id),
             buildingName: String(r.buildingName ?? ""),
             sharedAmenities: Array.isArray(r.sharedAmenities) ? r.sharedAmenities.map(String) : [],
+            categoryId: (r.category as { id?: string } | null)?.id,
+            subcategoryId: (r.subcategory as { id?: string } | null)?.id,
           };
-        }));
-      }
-      if (cats.status === "fulfilled" && Array.isArray(cats.value)) {
-        setCategories(cats.value.map(x => {
-          const r = x as Record<string, unknown>;
-          return { id: String(r.id), name: String(r.name ?? "") };
         }));
       }
     });
@@ -187,6 +179,7 @@ export function ListingFormModal({
         const prop   = r.property as Record<string, unknown> | undefined;
         const cat    = r.category as Record<string, unknown> | undefined;
         const sub    = r.subcategory as Record<string, unknown> | undefined;
+        const ut     = r.unitType as Record<string, unknown> | undefined;
 
         setForm({
           propertyId:    prop?.id ? String(prop.id) : (editListing.propertyId ?? ""),
@@ -194,7 +187,6 @@ export function ListingFormModal({
           price:         String((pricing?.price as number | undefined) ?? ""),
           bedrooms:      String(unit?.bedrooms ?? "1"),
           bathrooms:     String(unit?.bathrooms ?? "1"),
-          propertyType:  String(unit?.propertyType ?? "Apartment"),
           listingType:   String(unit?.listingType  ?? "Rent"),
           description:   String(r.description ?? ""),
           unitNumber:    String(unit?.number ?? ""),
@@ -202,6 +194,7 @@ export function ListingFormModal({
           sizeSqft:      unit?.sizeSqft != null ? String(unit.sizeSqft) : "",
           categoryId:    cat?.id ? String(cat.id) : "",
           subcategoryId: sub?.id ? String(sub.id) : "",
+          unitTypeId:    ut?.id ? String(ut.id) : "",
           tenure:        unit?.tenure ? String(unit.tenure) : "",
         });
 
@@ -232,13 +225,14 @@ export function ListingFormModal({
               tokenDeposit:       t.tokenDeposit       != null ? String(t.tokenDeposit)       : "",
               garbageDeposit:     t.garbageDeposit     != null ? String(t.garbageDeposit)     : "",
               adminFee:           t.adminFee           != null ? String(t.adminFee)           : "",
-              mpesaPaybill:       t.mpesaPaybill        ?? "",
-              mpesaTill:          t.mpesaTill           ?? "",
-              mpesaAccountNumber: t.mpesaAccountNumber  ?? "",
               bankName:           t.bankName            ?? "",
               bankAccountName:    t.bankAccountName     ?? "",
               bankAccountNumber:  t.bankAccountNumber   ?? "",
               bankBranch:         t.bankBranch          ?? "",
+            });
+            setPaymentRouting({
+              platformPaybill:         t.platformPaybill,
+              listingAccountReference: t.listingAccountReference,
             });
             if (Object.values(t).some(v => v)) setTermsOpen(true);
           })
@@ -250,19 +244,17 @@ export function ListingFormModal({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editListing?.id, lockedProperty?.id]);
 
-  /* ── load subcategories when category changes ── */
+  /* ── listings inherit the parent property's category/subcategory (only the unit type is picked) ── */
+  const parentProperty = properties.find(p => p.id === (lockedProperty?.id ?? form.propertyId));
+  const inheritsClassification = !!parentProperty?.subcategoryId;
   useEffect(() => {
-    if (!form.categoryId || !open) { setSubcategories([]); return; }
-    staticApi.subcategoriesByCategory(form.categoryId)
-      .then(data => {
-        if (Array.isArray(data))
-          setSubcategories(data.map(x => {
-            const r = x as Record<string, unknown>;
-            return { id: String(r.id), name: String(r.name ?? "") };
-          }));
-      })
-      .catch(() => setSubcategories([]));
-  }, [form.categoryId, open]);
+    if (!open || !parentProperty?.subcategoryId) return;
+    const categoryId = parentProperty.categoryId ?? "";
+    const subcategoryId = parentProperty.subcategoryId;
+    setForm(f => f.categoryId === categoryId && f.subcategoryId === subcategoryId
+      ? f
+      : { ...f, categoryId, subcategoryId, unitTypeId: "" });
+  }, [open, parentProperty?.categoryId, parentProperty?.subcategoryId]);
 
   /* ── update inherited amenities when property selection changes ── */
   useEffect(() => {
@@ -311,7 +303,6 @@ export function ListingFormModal({
         bedrooms:     Number(form.bedrooms),
         bathrooms:    Number(form.bathrooms),
         sizeSqft:     form.sizeSqft ? Number(form.sizeSqft) : undefined,
-        propertyType: form.propertyType,
         listingType:  form.listingType,
         description:  form.description.trim(),
         unitNumber:   form.unitNumber.trim() || "N/A",
@@ -321,8 +312,10 @@ export function ListingFormModal({
         images: [],
         structuredImages,
         floorPlan: floorPlan ?? undefined,
-        categoryId:    form.categoryId    || undefined,
-        subcategoryId: form.subcategoryId || undefined,
+        // A classified property dictates category/subcategory server-side; only the unit type is sent.
+        categoryId:    inheritsClassification ? undefined : (form.categoryId    || undefined),
+        subcategoryId: inheritsClassification ? undefined : (form.subcategoryId || undefined),
+        unitTypeId:    form.unitTypeId || undefined,
         tenure: TENURE_OPTIONS[form.listingType] ? (form.tenure || undefined) : undefined,
       };
 
@@ -382,7 +375,7 @@ export function ListingFormModal({
                 <label className="field-label">Property *</label>
                 <select required className="select" value={form.propertyId}
                   disabled={isEdit}
-                  onChange={e => setForm(f => ({ ...f, propertyId: e.target.value, categoryId: "", subcategoryId: "" }))}>
+                  onChange={e => setForm(f => ({ ...f, propertyId: e.target.value, categoryId: "", subcategoryId: "", unitTypeId: "" }))}>
                   <option value="">Select property…</option>
                   {properties.map(p => <option key={p.id} value={p.id}>{p.buildingName}</option>)}
                 </select>
@@ -450,20 +443,11 @@ export function ListingFormModal({
               </div>
             )}
 
-            {/* Property Type / Size */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="field">
-                <label className="field-label">Property Type</label>
-                <select className="select" value={form.propertyType}
-                  onChange={e => setForm(f => ({ ...f, propertyType: e.target.value }))}>
-                  {PROPERTY_TYPES.map(t => <option key={t}>{t}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label className="field-label">Size (sqft)</label>
-                <input type="number" min="0" className="input" placeholder="e.g. 750"
-                  value={form.sizeSqft} onChange={e => setForm(f => ({ ...f, sizeSqft: e.target.value }))}/>
-              </div>
+            {/* Size */}
+            <div className="field">
+              <label className="field-label">Size (sqft)</label>
+              <input type="number" min="0" className="input" placeholder="e.g. 750"
+                value={form.sizeSqft} onChange={e => setForm(f => ({ ...f, sizeSqft: e.target.value }))}/>
             </div>
 
             {/* Beds / Baths */}
@@ -487,26 +471,13 @@ export function ListingFormModal({
                 value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}/>
             </div>
 
-            {/* Category / Subcategory */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="field">
-                <label className="field-label">Category</label>
-                <select className="select" value={form.categoryId}
-                  onChange={e => setForm(f => ({ ...f, categoryId: e.target.value, subcategoryId: "" }))}>
-                  <option value="">Select category…</option>
-                  {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label className="field-label">Subcategory</label>
-                <select className="select" value={form.subcategoryId}
-                  onChange={e => setForm(f => ({ ...f, subcategoryId: e.target.value }))}
-                  disabled={!form.categoryId || subcategories.length === 0}>
-                  <option value="">{!form.categoryId ? "Select category first" : subcategories.length === 0 ? "No subcategories" : "Select subcategory…"}</option>
-                  {subcategories.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
-              </div>
-            </div>
+            {/* Category / Subcategory / Unit type */}
+            <TaxonomySelect tree={taxonomy} required lockParents={inheritsClassification}
+              value={{ categoryId: form.categoryId, subcategoryId: form.subcategoryId, unitTypeId: form.unitTypeId }}
+              onChange={v => setForm(f => ({ ...f, ...v }))}/>
+            {inheritsClassification && (
+              <p className="text-xs text-brand-400 -mt-2">Category and subcategory come from the property. Change them on the property to move all its listings.</p>
+            )}
 
             {/* Cover image */}
             <div className="field">
@@ -611,20 +582,23 @@ export function ListingFormModal({
                   </div>
                   <div>
                     <div className="text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-1.5">M-Pesa</div>
-                    <div className="grid grid-cols-3 gap-2">
-                      {[
-                        { key: "mpesaPaybill",       label: "Paybill" },
-                        { key: "mpesaTill",          label: "Till" },
-                        { key: "mpesaAccountNumber", label: "Account No." },
-                      ].map(({ key, label }) => (
-                        <div key={key} className="field">
-                          <label className="field-label text-[10px]">{label}</label>
-                          <input className="input text-xs py-1.5" placeholder="—"
-                            value={(terms as Record<string, string>)[key]}
-                            onChange={e => setTerms(t => ({ ...t, [key]: e.target.value }))}/>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="field">
+                        <label className="field-label text-[10px]">Paybill</label>
+                        <div className="input text-xs py-1.5 bg-brand-50 text-brand-400 cursor-not-allowed">
+                          {paymentRouting.platformPaybill || "—"}
                         </div>
-                      ))}
+                      </div>
+                      <div className="field">
+                        <label className="field-label text-[10px]">Account No.</label>
+                        <div className="input text-xs py-1.5 bg-brand-50 text-brand-400 cursor-not-allowed">
+                          {paymentRouting.listingAccountReference || "—"}
+                        </div>
+                      </div>
                     </div>
+                    <p className="text-[10px] text-brand-400 mt-1.5">
+                      Paybill is shared platform-wide. Account number is this listing's own code, generated automatically.
+                    </p>
                   </div>
                   <div>
                     <div className="text-[10px] font-semibold text-brand-500 uppercase tracking-wide mb-1.5">Bank</div>

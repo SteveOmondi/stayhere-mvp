@@ -58,8 +58,14 @@ export function Navbar() {
             <Logo withTagline />
           </Link>
 
-          {/* ── Centered pill nav (desktop) ── */}
-          <nav className="hidden md:flex absolute left-1/2 -translate-x-1/2">
+          {/* ── Centered pill nav (desktop) ──
+           * Absolutely centered on the header regardless of available width, so it needs real
+           * breathing room on both sides before it appears - at md (768px) there isn't enough
+           * space left for it alongside the logo AND the right-side cluster (Ask Sage, favorites,
+           * bell, account), which visibly collided with it (confirmed in production around
+           * 768-900px). Bumped to lg (1024px), matching the hamburger-menu threshold below, so
+           * anything narrower just gets the mobile menu instead of a cramped, overlapping one. */}
+          <nav className="hidden lg:flex absolute left-1/2 -translate-x-1/2">
             <div className={`flex items-center gap-0.5 rounded-full px-2 py-1.5 transition-all duration-300 ${
               scrolled
                 ? "bg-white/[0.06] border border-white/[0.08]"
@@ -198,7 +204,7 @@ export function Navbar() {
             {/* Mobile hamburger */}
             <button
               onClick={() => setMobileOpen((v) => !v)}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white transition-all duration-200 md:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white transition-all duration-200 lg:hidden"
               aria-label="Menu"
             >
               {mobileOpen ? <IcoX size={19} /> : <IcoMenu size={19} />}
@@ -215,7 +221,7 @@ export function Navbar() {
             animate={{ opacity: 1, clipPath: "circle(150% at calc(100% - 2.5rem) 2rem)" }}
             exit={{ opacity: 0, clipPath: "circle(0% at calc(100% - 2.5rem) 2rem)" }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-0 z-40 flex flex-col bg-brand-deep md:hidden"
+            className="fixed inset-0 z-40 flex flex-col bg-brand-deep lg:hidden"
           >
             {/* Grain + glow */}
             <div className="pointer-events-none absolute inset-0 bg-dot-pattern opacity-20" />

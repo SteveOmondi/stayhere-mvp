@@ -10,6 +10,13 @@ import {
 import { asPaginated } from "../lib/paginated";
 import { usePortal } from "../context/PortalContext";
 import { PhoneInput } from "../components/PhoneInput";
+import {
+  ClassificationPicker,
+  EMPTY_CLASSIFICATION,
+  isUnitTypeMissing,
+  useTaxonomy,
+  type ClassificationValue,
+} from "../components/ClassificationPicker";
 
 type PropRow = Record<string, unknown>;
 
@@ -50,6 +57,16 @@ export function CreateListingFromPropertyPage() {
   const [imageUrlsText, setImageUrlsText] = useState("");
   const [uploading, setUploading] = useState(false);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+  const [classification, setClassification] = useState<ClassificationValue>(EMPTY_CLASSIFICATION);
+  const taxonomy = useTaxonomy();
+
+  // Listings inherit the selected property's category/subcategory; only the unit type is picked.
+  useEffect(() => {
+    const p = properties.find((x) => String(x.id) === propertyId);
+    const cat = p?.category as { id?: string } | null | undefined;
+    const sub = p?.subcategory as { id?: string } | null | undefined;
+    setClassification({ categoryId: cat?.id ?? "", subcategoryId: sub?.id ?? "", unitTypeId: "" });
+  }, [propertyId, properties]);
 
   const [form, setForm] = useState({
     unitNumber: "",
@@ -58,7 +75,6 @@ export function CreateListingFromPropertyPage() {
     description: "",
     price: "",
     priceCurrency: "KES",
-    propertyType: "Apartment",
     listingType: "Rent",
     tenure: "",
     bedrooms: "2",
@@ -144,6 +160,14 @@ export function CreateListingFromPropertyPage() {
       toast("Select a tenure for this listing type.", "error");
       return;
     }
+    if (!classification.subcategoryId) {
+      toast("Select a category and subcategory.", "error");
+      return;
+    }
+    if (isUnitTypeMissing(taxonomy, classification)) {
+      toast("Select a unit type for this subcategory.", "error");
+      return;
+    }
     const urlImages = parseImageUrlLines(imageUrlsText);
     const combined = [...previewUrls, ...urlImages].slice(0, MAX_LISTING_IMAGES);
     let ownerName = ownerEntry?.fullName ?? "";
@@ -171,9 +195,12 @@ export function CreateListingFromPropertyPage() {
           description: form.description.trim() || null,
           price: Number(form.price),
           priceCurrency: form.priceCurrency.trim() || "KES",
-          propertyType: form.propertyType,
           listingType: form.listingType,
           tenure: TENURE_OPTIONS[form.listingType] ? form.tenure : undefined,
+          // A classified property dictates category/subcategory server-side; only the unit type is sent.
+          categoryId: inheritsClassification ? null : classification.categoryId || null,
+          subcategoryId: inheritsClassification ? null : classification.subcategoryId || null,
+          unitTypeId: classification.unitTypeId || null,
           bedrooms: Number(form.bedrooms) || 0,
           bathrooms: Number(form.bathrooms) || 0,
           isFurnished: form.isFurnished,
@@ -210,6 +237,7 @@ export function CreateListingFromPropertyPage() {
   }
 
   const selectedProperty = properties.find((p) => String(p.id) === propertyId);
+  const inheritsClassification = !!(selectedProperty?.subcategory as { id?: string } | null | undefined)?.id;
 
   return (
     <div className="max-w-3xl">
@@ -360,21 +388,17 @@ export function CreateListingFromPropertyPage() {
             </label>
           </div>
 
+          <fieldset className="border rounded-xl p-4">
+            <legend className="text-xs font-bold text-brand-800 px-2">Classification</legend>
+            <ClassificationPicker value={classification} onChange={setClassification} lockParents={inheritsClassification} />
+            {inheritsClassification && (
+              <p className="text-xs text-brand-500 mt-2">
+                Category and subcategory come from the property. Change them on the property to move all its listings.
+              </p>
+            )}
+          </fieldset>
+
           <div className="grid sm:grid-cols-2 gap-3">
-            <label className="block text-xs font-bold text-brand-800 uppercase">
-              Property type
-              <select
-                className="mt-1 w-full border rounded-lg px-3 py-2 text-sm"
-                value={form.propertyType}
-                onChange={(e) => setForm((f) => ({ ...f, propertyType: e.target.value }))}
-              >
-                {["Apartment", "House", "Townhouse", "Studio", "Penthouse", "Commercial"].map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </label>
             <label className="block text-xs font-bold text-brand-800 uppercase">
               Listing type
               <select

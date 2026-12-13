@@ -115,20 +115,28 @@ export function CategoriesPage() {
     }
   }
 
-  // The DELETE endpoint soft-deactivates (sets isActive=false) rather than destroying the row, so
-  // this doubles as both the deactivate and reactivate action depending on current state.
+  // Deactivate/reactivate is a PUT isActive toggle; DELETE is a cascading soft delete (see handleDelete).
   async function handleToggleActive(c: Category) {
     const activating = c.isActive === false;
     if (!activating && !confirm(`Deactivate category "${c.name}"? It will stop appearing as an option for new listings, but existing listings that reference it are unaffected.`)) return;
     setDeleting(c.id);
     try {
-      if (activating) {
-        await staticApi.updateCategory(c.id, { isActive: true });
-        toast("Category reactivated.", "success");
-      } else {
-        await staticApi.deleteCategory(c.id);
-        toast("Category deactivated.", "success");
-      }
+      await staticApi.updateCategory(c.id, { isActive: activating });
+      toast(activating ? "Category reactivated." : "Category deactivated.", "success");
+      void load();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "Update failed", "error");
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  async function handleDelete(c: Category) {
+    if (!confirm(`Delete category "${c.name}"?\n\nThis is a soft delete that also deletes ALL its subcategories and their unit types. Existing listings keep their references. To hide it temporarily instead, use Deactivate.`)) return;
+    setDeleting(c.id);
+    try {
+      await staticApi.deleteCategory(c.id);
+      toast("Category deleted.", "success");
       void load();
     } catch (e) {
       toast(e instanceof ApiError ? e.message : "Update failed", "error");
@@ -238,7 +246,15 @@ export function CategoriesPage() {
                   >
                     {deleting === c.id
                       ? <IcoLoader size={13} />
-                      : c.isActive === false ? <IcoRefresh size={13} /> : <IcoTrash size={13} />}
+                      : c.isActive === false ? <IcoRefresh size={13} /> : <IcoX size={13} />}
+                  </button>
+                  <button
+                    onClick={() => void handleDelete(c)}
+                    disabled={deleting === c.id}
+                    title="Delete category (cascades to subcategories and unit types)"
+                    className="btn-icon hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                  >
+                    <IcoTrash size={13} />
                   </button>
                 </div>
               </div>

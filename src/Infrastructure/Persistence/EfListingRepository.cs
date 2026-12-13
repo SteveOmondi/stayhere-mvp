@@ -203,6 +203,8 @@ public class EfListingRepository : IListingRepository
             query = query.Where(l => l.CategoryId == criteria.CategoryId.Value);
         if (criteria.SubcategoryId.HasValue)
             query = query.Where(l => l.SubcategoryId == criteria.SubcategoryId.Value);
+        if (criteria.UnitTypeId.HasValue)
+            query = query.Where(l => l.UnitTypeId == criteria.UnitTypeId.Value);
 
         query = criteria.SortBy?.ToLower() switch
         {
@@ -280,6 +282,8 @@ public class EfListingRepository : IListingRepository
             query = query.Where(l => l.CategoryId == criteria.CategoryId.Value);
         if (criteria.SubcategoryId.HasValue)
             query = query.Where(l => l.SubcategoryId == criteria.SubcategoryId.Value);
+        if (criteria.UnitTypeId.HasValue)
+            query = query.Where(l => l.UnitTypeId == criteria.UnitTypeId.Value);
 
         return await query.CountAsync();
     }
@@ -318,6 +322,33 @@ public class EfListingRepository : IListingRepository
         var count = await _context.Listings.CountAsync();
         return $"L{(count + 1001):D4}";
     }
+
+    public async Task<Listing> CreateWithGeneratedCodeAsync(Listing listing, string propertyCode)
+    {
+        var nextSeq = await _context.Listings.CountAsync(l => l.PropertyId == listing.PropertyId) + 1;
+
+        for (var attempt = 0; attempt < 50; attempt++)
+        {
+            listing.ListingCode = $"{propertyCode}_{(nextSeq + attempt):D3}";
+            _context.Listings.Add(listing);
+            try
+            {
+                await _context.SaveChangesAsync();
+                return listing;
+            }
+            catch (DbUpdateException ex) when (IsUniqueCodeViolation(ex))
+            {
+                _context.Entry(listing).State = EntityState.Detached;
+            }
+        }
+
+        throw new InvalidOperationException(
+            $"Could not generate a unique ListingCode for property code '{propertyCode}' after 50 attempts.");
+    }
+
+    private static bool IsUniqueCodeViolation(DbUpdateException ex) =>
+        ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg
+        && (pg.ConstraintName?.Contains("listing_code", StringComparison.OrdinalIgnoreCase) ?? true);
 
     public async Task BatchIncrementViewsAsync(IReadOnlyDictionary<Guid, long> deltas)
     {

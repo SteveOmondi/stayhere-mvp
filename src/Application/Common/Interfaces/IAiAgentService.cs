@@ -25,4 +25,18 @@ public interface IAiAgentService
     /// exist OR doesn't belong to callerUserId (the two look identical to the caller, which is the
     /// point: no way to tell "not found" apart from "not yours").</summary>
     Task<AgentConversationDetailDto?> GetConversationAsync(Guid callerUserId, string conversationId, CancellationToken cancellationToken = default);
+
+    /// <summary>Lists a SPECIFIC customer's conversations (by their auth UserId), newest first -
+    /// the cross-customer counterpart to ListConversationsAsync, for support/review use rather
+    /// than self-service. Any authenticated caller with a recognized role may call this (no
+    /// same-user check) - that authorization boundary lives entirely in the Function's
+    /// [Authorize(...)] attribute, not here.</summary>
+    Task<IReadOnlyList<AgentCustomerConversationSummaryDto>> ListConversationsForCustomerAsync(
+        Guid userId, DateTime since, int limit, CancellationToken cancellationToken = default);
+
+    /// <summary>Fetches one conversation's full replayable history by id alone - unlike
+    /// GetConversationAsync, this does NOT check who the conversation belongs to (see the
+    /// authorization note on ListConversationsForCustomerAsync above). Returns null only if the
+    /// conversation doesn't exist at all.</summary>
+    Task<AgentConversationDetailDto?> GetConversationMessagesAsync(string conversationId, CancellationToken cancellationToken = default);
 }

@@ -110,8 +110,10 @@ export function ListingCard({
 
           {/* Top badges */}
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-            {listing.propertyType && (
-              <span className="badge glass-strong text-white/90 text-[10px]">{listing.propertyType}</span>
+            {(listing.unitTypeName || listing.subcategoryName || listing.propertyType) && (
+              <span className="badge glass-strong text-white/90 text-[10px]">
+                {listing.unitTypeName ?? listing.subcategoryName ?? listing.propertyType}
+              </span>
             )}
             <span className={`badge text-[10px] ${rent ? "badge-teal" : "badge-gold"}`}>
               {rent ? "For Rent" : "For Sale"}

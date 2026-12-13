@@ -6,6 +6,12 @@ import { effectiveOwnerId } from "../lib/effectiveOwner";
 import { asPaginated } from "../lib/paginated";
 import { usePortal } from "../context/PortalContext";
 
+/** "Category › Subcategory › Unit type" from the listing response's {id,name} refs. */
+function classificationLabel(r: Record<string, unknown>): string {
+  const name = (v: unknown) => (v && typeof v === "object" ? String((v as { name?: unknown }).name ?? "") : "");
+  return [name(r.category), name(r.subcategory), name(r.unitType)].filter(Boolean).join(" › ") || "—";
+}
+
 export function ListingsPage() {
   const { toast, config, reloadKey } = usePortal();
   const [filters, setFilters] = useState({
@@ -135,6 +141,7 @@ export function ListingsPage() {
               <tr>
                 <th className="px-2 py-2 text-left">Code</th>
                 <th className="px-2 py-2 text-left">Title</th>
+                <th className="px-2 py-2 text-left">Classification</th>
                 <th className="px-2 py-2 text-left">City</th>
                 <th className="px-2 py-2 text-left">Price</th>
                 <th className="px-2 py-2 text-right">Actions</th>
@@ -143,19 +150,19 @@ export function ListingsPage() {
             <tbody className="divide-y">
               {!ownerId ? (
                 <tr>
-                  <td colSpan={5} className="px-2 py-6 text-center text-brand-600">
+                  <td colSpan={6} className="px-2 py-6 text-center text-brand-600">
                     Select a property owner in the header to load their listings.
                   </td>
                 </tr>
               ) : ownerLoading ? (
                 <tr>
-                  <td colSpan={5} className="px-2 py-6 text-center text-brand-600">
+                  <td colSpan={6} className="px-2 py-6 text-center text-brand-600">
                     Loading…
                   </td>
                 </tr>
               ) : ownerRows.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-2 py-6 text-center text-brand-600">
+                  <td colSpan={6} className="px-2 py-6 text-center text-brand-600">
                     No listings for this owner yet.
                   </td>
                 </tr>
@@ -169,6 +176,7 @@ export function ListingsPage() {
                   >
                     <td className="px-2 py-2 font-mono text-xs">{String(r.listingCode)}</td>
                     <td className="px-2 py-2">{String(r.title)}</td>
+                    <td className="px-2 py-2 text-xs text-brand-700">{classificationLabel(r)}</td>
                     <td className="px-2 py-2">{String(r.city ?? "")}</td>
                     <td className="px-2 py-2">
                       {String(r.price)} {String(r.priceCurrency ?? "")}
@@ -227,6 +235,7 @@ export function ListingsPage() {
             <tr>
               <th className="px-2 py-2 text-left">Code</th>
               <th className="px-2 py-2 text-left">Title</th>
+                <th className="px-2 py-2 text-left">Classification</th>
               <th className="px-2 py-2 text-left">City</th>
               <th className="px-2 py-2 text-left">Price</th>
               <th className="px-2 py-2 text-right">Actions</th>
@@ -235,7 +244,7 @@ export function ListingsPage() {
           <tbody className="divide-y">
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-2 py-6 text-center text-brand-600">
+                <td colSpan={6} className="px-2 py-6 text-center text-brand-600">
                   Run a search to see results here.
                 </td>
               </tr>
@@ -249,6 +258,7 @@ export function ListingsPage() {
               >
                 <td className="px-2 py-2 font-mono text-xs">{String(r.listingCode)}</td>
                 <td className="px-2 py-2">{String(r.title)}</td>
+                    <td className="px-2 py-2 text-xs text-brand-700">{classificationLabel(r)}</td>
                 <td className="px-2 py-2">{String(r.city ?? "")}</td>
                 <td className="px-2 py-2">
                   {String(r.price)} {String(r.priceCurrency ?? "")}

@@ -16,24 +16,38 @@ internal static class WalletCreditHelper
     public static async Task CreditOwnerWalletAsync(
         StayHereDbContext db, ILogger log, RentalPayment payment, Guid? listingId)
     {
-        if (listingId is not { } lid || lid == Guid.Empty)
+        // Prefer the owner already resolved and denormalized onto the payment row at
+        // initiation/match time (see StkPushFunctions/C2bFunctions) - avoids re-resolving
+        // through Listing on every confirmation and keeps working even if the listing is
+        // later soft-deleted. Falls back to the old transitive resolve for any payment row
+        // that predates this (OwnerId not yet populated).
+        Guid oid;
+        if (payment.OwnerId is { } denormalizedOwnerId && denormalizedOwnerId != Guid.Empty)
         {
-            log.LogWarning(
-                "Could not credit a wallet for payment {PaymentId} - no listing could be resolved.",
-                payment.Id);
-            return;
+            oid = denormalizedOwnerId;
         }
-
-        var ownerId = await db.Listings
-            .Where(l => l.Id == lid)
-            .Select(l => (Guid?)l.OwnerId)
-            .FirstOrDefaultAsync();
-        if (ownerId is not { } oid)
+        else
         {
-            log.LogWarning(
-                "Could not credit a wallet for payment {PaymentId} - listing {ListingId} not found.",
-                payment.Id, lid);
-            return;
+            if (listingId is not { } lid || lid == Guid.Empty)
+            {
+                log.LogWarning(
+                    "Could not credit a wallet for payment {PaymentId} - no listing could be resolved.",
+                    payment.Id);
+                return;
+            }
+
+            var ownerId = await db.Listings
+                .Where(l => l.Id == lid)
+                .Select(l => (Guid?)l.OwnerId)
+                .FirstOrDefaultAsync();
+            if (ownerId is not { } resolvedOwnerId)
+            {
+                log.LogWarning(
+                    "Could not credit a wallet for payment {PaymentId} - listing {ListingId} not found.",
+                    payment.Id, lid);
+                return;
+            }
+            oid = resolvedOwnerId;
         }
 
         var wallet = await db.Wallets.FirstOrDefaultAsync(w => w.PropertyOwnerId == oid);

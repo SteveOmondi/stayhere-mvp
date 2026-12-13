@@ -121,9 +121,8 @@ function TermsPreview({ terms: t }: { terms: PropertyTerms }) {
     { label: "Admin Fee",        value: t.adminFee ? `${t.currency ?? "KES"} ${t.adminFee.toLocaleString()}` : undefined },
     { label: "Notice Period",    value: t.noticePeriod },
     { label: "Pet Policy",       value: t.petPolicy },
-    { label: "M-Pesa Paybill",   value: t.mpesaPaybill },
-    { label: "M-Pesa Till",      value: t.mpesaTill },
-    { label: "M-Pesa Account",   value: t.mpesaAccountNumber },
+    { label: "M-Pesa Paybill",   value: t.platformPaybill },
+    { label: "M-Pesa Account",   value: t.listingAccountReference },
     { label: "Bank Name",        value: t.bankName },
     { label: "Account No.",      value: t.bankAccountNumber },
   ];
@@ -159,7 +158,6 @@ const EMPTY_FORM: UpsertTermsBody = {
   termsContent: "", houseRules: "", paymentTerms: "", noticePeriod: "One (1) Month",
   petPolicy: "", maintenancePolicy: "", securityDepositTerms: "",
   securityDeposit: undefined, adminFee: undefined, currency: "KES",
-  mpesaPaybill: "", mpesaTill: "", mpesaAccountNumber: "",
   bankName: "", bankAccountName: "", bankAccountNumber: "", bankBranch: "",
   paymentInstructions: "", onboardingInstructions: "", accessInstructions: "", itemsToCarry: "",
 };
@@ -179,7 +177,6 @@ function TermsEditor({
       petPolicy: existing.petPolicy, maintenancePolicy: existing.maintenancePolicy,
       securityDepositTerms: existing.securityDepositTerms,
       securityDeposit: existing.securityDeposit, adminFee: existing.adminFee, currency: existing.currency ?? "KES",
-      mpesaPaybill: existing.mpesaPaybill, mpesaTill: existing.mpesaTill, mpesaAccountNumber: existing.mpesaAccountNumber,
       bankName: existing.bankName, bankAccountName: existing.bankAccountName,
       bankAccountNumber: existing.bankAccountNumber, bankBranch: existing.bankBranch,
       paymentInstructions: existing.paymentInstructions,
@@ -236,9 +233,15 @@ function TermsEditor({
       content: (
         <div className="space-y-4">
           <p className="text-sm text-brand-500">Customers will see these details on the payment screen when paying via M-Pesa STK Push or manually.</p>
-          <FormField label="Paybill Number"><input value={form.mpesaPaybill ?? ""} onChange={(e) => set("mpesaPaybill", e.target.value)} placeholder="e.g. 247247" className="input" /></FormField>
-          <FormField label="Till Number"><input value={form.mpesaTill ?? ""} onChange={(e) => set("mpesaTill", e.target.value)} placeholder="e.g. 8765432" className="input" /></FormField>
-          <FormField label="Account Number / Name"><input value={form.mpesaAccountNumber ?? ""} onChange={(e) => set("mpesaAccountNumber", e.target.value)} placeholder="e.g. ACC-12345" className="input" /></FormField>
+          <FormField label="Paybill Number">
+            <div className="input bg-brand-50 text-brand-400 cursor-not-allowed">{existing?.platformPaybill || "—"}</div>
+          </FormField>
+          <FormField label="Account Number">
+            <div className="input bg-brand-50 text-brand-400 cursor-not-allowed">{existing?.listingAccountReference || "— (generated after the listing is created)"}</div>
+          </FormField>
+          <p className="text-xs text-brand-400">
+            Paybill is shared platform-wide. Account number is this listing's own code, generated automatically.
+          </p>
         </div>
       ),
     },

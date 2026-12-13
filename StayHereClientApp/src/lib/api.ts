@@ -191,6 +191,8 @@ export type Listing = {
   subcategoryId?: string;
   categoryName?: string;
   subcategoryName?: string;
+  unitTypeId?: string;
+  unitTypeName?: string;
   [key: string]: unknown;
 };
 
@@ -223,6 +225,7 @@ export type SearchBody = {
   sortBy?: string;
   categoryId?: string;
   subcategoryId?: string;
+  unitTypeId?: string;
   page?: number;
   pageSize?: number;
   [key: string]: unknown;
@@ -232,7 +235,7 @@ export type SearchBody = {
  * Every listings endpoint (getById, available, featured, search, ...) returns the backend's
  * `ListingResponseDto` shape, which nests most fields under sub-objects instead of putting them
  * flat on the listing: `pricing.price`, `unit.bedrooms/bathrooms/sizeSqft/propertyType/...`,
- * `owner`/`agent`/`caretaker` (each `{id, name, phone, email}`), `category`/`subcategory` (each
+ * `owner`/`agent`/`caretaker` (each `{id, name, phone, email}`), `category`/`subcategory`/`unitType` (each
  * `{id, name}`), and `images` as a structured `{primary, exterior, livingRoom, ...}` object (used
  * by the owner portal's per-room image editor) rather than a flat string[]. The flat legacy
  * `ListingDto` shape this app's `Listing` type was originally written against isn't actually
@@ -271,7 +274,7 @@ function normalizeListing(raw: Listing): Listing {
     if (obj?.id && raw[target] == null) patch[target] = obj.id;
   }
 
-  for (const [key, target] of [["category", "categoryName"], ["subcategory", "subcategoryName"]] as const) {
+  for (const [key, target] of [["category", "categoryName"], ["subcategory", "subcategoryName"], ["unitType", "unitTypeName"]] as const) {
     const obj = r[key] as Record<string, unknown> | undefined;
     if (obj) {
       if (typeof obj.id === "string" && raw[`${key}Id`] == null) patch[`${key}Id`] = obj.id;
@@ -856,10 +859,14 @@ export const shortStayApi = {
 };
 
 /* ══════════════════════════════════════════════════════════
-   Static data (categories / subcategories)
+   Static data (Category → Subcategory → UnitType taxonomy)
 ══════════════════════════════════════════════════════════ */
-export type CategoryOption = { id: string; name: string; slug?: string };
-export type SubcategoryOption = { id: string; name: string; categoryId?: string; slug?: string };
+export type TaxonomyUnitType = { id: string; name: string; slug?: string | null; sortOrder: number };
+export type TaxonomySubcategory = { id: string; name: string; slug?: string | null; sortOrder: number; unitTypes: TaxonomyUnitType[] };
+export type TaxonomyCategory = {
+  id: string; name: string; slug?: string | null; description?: string | null; iconUrl?: string | null;
+  sortOrder: number; subcategories: TaxonomySubcategory[];
+};
 
 export type FurnitureCatalogItemDto = {
   id: string;
@@ -878,9 +885,8 @@ export type FurnitureCatalogItemDto = {
 };
 
 export const staticApi = {
-  categories: () => req<CategoryOption[]>(loadConfig().staticApiBase, "categories"),
-  subcategoriesByCategory: (categoryId: string) =>
-    req<SubcategoryOption[]>(loadConfig().staticApiBase, `subcategories/category/${categoryId}`),
+  /** GET /taxonomy — active Category → Subcategory → UnitType tree. */
+  taxonomy: () => req<TaxonomyCategory[]>(loadConfig().staticApiBase, "taxonomy"),
   /** GET /furniture-catalog — furniture used to render 3D/3D-Live floor plans. */
   furnitureCatalog: () => req<FurnitureCatalogItemDto[]>(loadConfig().staticApiBase, "furniture-catalog"),
 };

@@ -9,6 +9,7 @@ import {
 import { LocationPicker } from "../components/LocationPicker";
 import { ListingFormModal } from "../components/ListingFormModal";
 import { compressImageFile } from "../lib/imageCompression";
+import { TaxonomySelect, useTaxonomy } from "../components/TaxonomySelect";
 
 /* ─────────────────────────────────────── types ── */
 type Prop = {
@@ -19,6 +20,8 @@ type Prop = {
   yearBuilt?: number;
   sharedAmenities?: string[];
   rules?: { type: string; description?: string }[];
+  category?: { id: string; name: string };
+  subcategory?: { id: string; name: string };
 };
 type PropWithStats = Prop & { listingCount: number; vacantCount: number };
 
@@ -75,6 +78,7 @@ const IMGS = [
 const EMPTY_PROP_FORM = {
   buildingName: "", country: "Kenya", county: "", city: "", suburb: "",
   street: "", description: "", totalUnits: "", totalFloors: "", yearBuilt: "",
+  categoryId: "", subcategoryId: "",
 };
 
 type ImgSlot = { file?: File; url?: string; uploading: boolean; error?: string };
@@ -105,7 +109,14 @@ function mapProp(x: unknown): Prop | null {
       const o = ru as Record<string, unknown>;
       return { type: String(o.type ?? ""), description: o.description ? String(o.description) : undefined };
     }) : undefined,
+    category:       mapNamed(r.category),
+    subcategory:    mapNamed(r.subcategory),
   };
+}
+
+function mapNamed(x: unknown): { id: string; name: string } | undefined {
+  const o = x as { id?: unknown; name?: unknown } | null | undefined;
+  return o?.id ? { id: String(o.id), name: String(o.name ?? "") } : undefined;
 }
 
 function mapDrawerListing(x: unknown): DrawerListing | null {
@@ -150,6 +161,7 @@ function statusConfig(s: string): { dot: string; label: string } {
 ══════════════════════════════════════════════════════ */
 export function PropertiesPage() {
   const { owner, userId, toast, reloadKey } = useOwner();
+  const taxonomy = useTaxonomy();
 
   /* ── property list ── */
   const [props, setProps]     = useState<PropWithStats[]>([]);
@@ -243,7 +255,8 @@ export function PropertiesPage() {
     setForm({ buildingName: p.buildingName, city: p.city ?? "", county: p.city ?? "",
               suburb: p.suburb ?? "", street: "", description: p.description ?? "",
               totalUnits: p.totalUnits?.toString() ?? "", totalFloors: p.floors?.toString() ?? "",
-              country: "Kenya", yearBuilt: p.yearBuilt?.toString() ?? "" });
+              country: "Kenya", yearBuilt: p.yearBuilt?.toString() ?? "",
+              categoryId: p.category?.id ?? "", subcategoryId: p.subcategory?.id ?? "" });
     setCoords({ lat: p.latitude ?? null, lng: p.longitude ?? null });
     setSelectedAmenities(p.sharedAmenities ?? []);
     setRules(RULE_TYPES.map(r => {
@@ -281,6 +294,8 @@ export function PropertiesPage() {
                   latitude: coords.lat ?? undefined, longitude: coords.lng ?? undefined },
       primaryImageUrl:primaryImg.url || undefined,
       images:         extraImgs.filter(im => im.url).map(im => im.url!),
+      categoryId:     form.categoryId    || undefined,
+      subcategoryId:  form.subcategoryId || undefined,
     };
     try {
       if (modal === "edit" && editTarget) { await propertiesApi.update(editTarget.id, body); toast("Property updated.", "success"); }
@@ -377,6 +392,12 @@ export function PropertiesPage() {
                     </div>
                   ))}
                 </div>
+                {(p.category || p.subcategory) && (
+                  <div className="flex flex-wrap gap-1.5 mb-3">
+                    {p.category && <span className="badge badge-teal text-[10px]">{p.category.name}</span>}
+                    {p.subcategory && <span className="badge badge-neutral text-[10px]">{p.subcategory.name}</span>}
+                  </div>
+                )}
                 {p.description && <p className="text-xs text-brand-500 line-clamp-2 mb-3">{p.description}</p>}
                 <div className="flex gap-2">
                   <button
@@ -419,6 +440,9 @@ export function PropertiesPage() {
               <div className="field"><label className="field-label">Building Name *</label>
                 <input required className="input" placeholder="e.g. Kasa Flats" value={form.buildingName}
                   onChange={e => setForm(f => ({ ...f, buildingName: e.target.value }))}/></div>
+              <TaxonomySelect tree={taxonomy} showUnitType={false} required
+                value={{ categoryId: form.categoryId, subcategoryId: form.subcategoryId, unitTypeId: "" }}
+                onChange={v => setForm(f => ({ ...f, categoryId: v.categoryId, subcategoryId: v.subcategoryId }))}/>
               <div className="grid grid-cols-2 gap-3">
                 <div className="field"><label className="field-label">City *</label>
                   <input required className="input" placeholder="Nairobi" value={form.city}

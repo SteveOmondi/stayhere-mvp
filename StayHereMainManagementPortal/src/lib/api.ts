@@ -301,6 +301,10 @@ export const customersApi = {
 export type RoleDefinitionDto = { id: string; name: string; description?: string; isSystem: boolean; createdAt?: string };
 export type UserTypeDefinitionDto = { id: string; name: string; description?: string; isSystem: boolean; createdAt?: string };
 
+export type TaxonomyUnitType = { id: string; name: string; slug?: string; description?: string; iconUrl?: string; isActive: boolean; sortOrder: number };
+export type TaxonomySubcategory = { id: string; name: string; slug?: string; description?: string; iconUrl?: string; isActive: boolean; sortOrder: number; unitTypes: TaxonomyUnitType[] };
+export type TaxonomyCategory = { id: string; name: string; slug?: string; description?: string; iconUrl?: string; isActive: boolean; sortOrder: number; subcategories: TaxonomySubcategory[] };
+
 export const staticApi = {
   categories: () =>
     request<unknown[]>(loadConfig().staticApiBase, "categories"),
@@ -326,10 +330,60 @@ export const staticApi = {
     request<unknown>(loadConfig().staticApiBase, `subcategories/${id}`, { method: "PUT", body }),
   deleteSubcategory: (id: string) =>
     request<unknown>(loadConfig().staticApiBase, `subcategories/${id}`, { method: "DELETE" }),
+  unitTypes: () =>
+    request<unknown[]>(loadConfig().staticApiBase, "unit-types"),
+  unitTypesAll: () =>
+    request<unknown[]>(loadConfig().staticApiBase, "unit-types/all"),
+  unitTypesBySubcategory: (subcategoryId: string) =>
+    request<unknown[]>(loadConfig().staticApiBase, `unit-types/subcategory/${subcategoryId}`),
+  createUnitType: (body: Record<string, unknown>) =>
+    request<unknown>(loadConfig().staticApiBase, "unit-types", { method: "POST", body }),
+  updateUnitType: (id: string, body: Record<string, unknown>) =>
+    request<unknown>(loadConfig().staticApiBase, `unit-types/${id}`, { method: "PUT", body }),
+  deleteUnitType: (id: string) =>
+    request<unknown>(loadConfig().staticApiBase, `unit-types/${id}`, { method: "DELETE" }),
+  /** Active Category → Subcategory → UnitType tree (public). */
+  taxonomy: () =>
+    request<TaxonomyCategory[]>(loadConfig().staticApiBase, "taxonomy"),
+  /** Full tree including inactive (not deleted) nodes. Admin only. */
+  taxonomyAll: () =>
+    request<TaxonomyCategory[]>(loadConfig().staticApiBase, "taxonomy/all"),
   createUserRole: (body: { name: string; description?: string }) =>
     request<RoleDefinitionDto>(loadConfig().staticApiBase, "user-roles", { method: "POST", body }),
   createUserType: (body: { name: string; description?: string }) =>
     request<UserTypeDefinitionDto>(loadConfig().staticApiBase, "user-types", { method: "POST", body }),
+};
+
+/* ══════════════════════════════════════════════════════════
+   Payments Service — reconciliation (read-only)
+══════════════════════════════════════════════════════════ */
+export const paymentsApi = {
+  /** GET payments/admin — paginated, filterable across every owner/listing. Admin only. */
+  admin: (params: {
+    status?: string;
+    source?: string;
+    ownerId?: string;
+    listingCode?: string;
+    page?: number;
+    pageSize?: number;
+  } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set("status", params.status);
+    if (params.source) qs.set("source", params.source);
+    if (params.ownerId) qs.set("ownerId", params.ownerId);
+    if (params.listingCode) qs.set("listingCode", params.listingCode);
+    qs.set("page", String(params.page ?? 1));
+    qs.set("pageSize", String(params.pageSize ?? 20));
+    return request<unknown>(loadConfig().paymentsApiBase, `payments/admin?${qs.toString()}`);
+  },
+  /** GET payments/owner/{ownerId} — paginated, scoped to one owner. */
+  byOwner: (ownerId: string, params: { status?: string; page?: number; pageSize?: number } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set("status", params.status);
+    qs.set("page", String(params.page ?? 1));
+    qs.set("pageSize", String(params.pageSize ?? 20));
+    return request<unknown>(loadConfig().paymentsApiBase, `payments/owner/${ownerId}?${qs.toString()}`);
+  },
 };
 
 /* ══════════════════════════════════════════════════════════

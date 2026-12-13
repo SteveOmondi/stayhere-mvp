@@ -1,8 +1,8 @@
 namespace StayHere.Domain.Entities;
 
 /// <summary>
-/// Child of a Category, optionally scoped to a country/city.
-/// e.g. "Apartment" under "Residential", available in Nairobi, Kenya.
+/// Child of a Category, e.g. "Apartments" under "Residential Properties". Country/City are
+/// optional geo-scoping (blank = available everywhere).
 /// </summary>
 public class Subcategory
 {
@@ -18,4 +18,5 @@ public class Subcategory
     public int SortOrder { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+    public DateTime? DeletedAt { get; set; }
 }

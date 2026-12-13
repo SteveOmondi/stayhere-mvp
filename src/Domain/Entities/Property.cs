@@ -38,6 +38,10 @@ public class Property
     public PropertyLocation Location { get; set; } = null!;
     public Guid OwnerId { get; set; }
 
+    /// <summary>Default classification for the building; listings inherit it when they don't set their own.</summary>
+    public Guid? CategoryId { get; set; }
+    public Guid? SubcategoryId { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }

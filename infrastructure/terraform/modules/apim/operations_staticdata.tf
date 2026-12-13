@@ -616,3 +616,298 @@ resource "azurerm_api_management_api_operation" "op_staticdata_getfurniturecatal
   url_template        = "/furniture-catalog"
   depends_on          = [azurerm_api_management_api_policy.staticdata]
 }
+
+# ── Unit types & taxonomy tree ────────────────────────────────────────────────
+
+resource "azurerm_api_management_api_operation" "op_staticdata_getunittypes" {
+  operation_id        = "GetUnitTypes"
+  api_name            = azurerm_api_management_api.staticdata.name
+  api_management_name = azurerm_api_management.main.name
+  resource_group_name = var.rg_name
+  display_name        = "GetUnitTypes"
+  method              = "GET"
+  url_template        = "/unit-types"
+  depends_on          = [azurerm_api_management_api_policy.staticdata]
+}
+
+resource "azurerm_api_management_api_operation" "op_staticdata_getallunittypes" {
+  operation_id        = "GetAllUnitTypes"
+  api_name            = azurerm_api_management_api.staticdata.name
+  api_management_name = azurerm_api_management.main.name
+  resource_group_name = var.rg_name
+  display_name        = "GetAllUnitTypes"
+  method              = "GET"
+  url_template        = "/unit-types/all"
+  depends_on          = [azurerm_api_management_api_policy.staticdata]
+}
+
+resource "azurerm_api_management_api_operation_policy" "pol_staticdata_getallunittypes" {
+  api_name            = azurerm_api_management_api_operation.op_staticdata_getallunittypes.api_name
+  api_management_name = azurerm_api_management_api_operation.op_staticdata_getallunittypes.api_management_name
+  resource_group_name = azurerm_api_management_api_operation.op_staticdata_getallunittypes.resource_group_name
+  operation_id        = azurerm_api_management_api_operation.op_staticdata_getallunittypes.operation_id
+  xml_content         = <<XML
+<policies>
+    <inbound>
+        <base />
+        <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized. Access token is missing or invalid.">
+            <issuer-signing-keys>
+                <key>{{jwt-secret}}</key>
+            </issuer-signing-keys>
+            <audiences>
+                <audience>stayhere-mvp</audience>
+            </audiences>
+            <issuers>
+                <issuer>stayhere-auth-service</issuer>
+            </issuers>
+        </validate-jwt>
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>
+XML
+}
+
+resource "azurerm_api_management_api_operation" "op_staticdata_getunittypebyid" {
+  operation_id        = "GetUnitTypeById"
+  api_name            = azurerm_api_management_api.staticdata.name
+  api_management_name = azurerm_api_management.main.name
+  resource_group_name = var.rg_name
+  display_name        = "GetUnitTypeById"
+  method              = "GET"
+  url_template        = "/unit-types/{id}"
+  depends_on          = [azurerm_api_management_api_policy.staticdata]
+
+  template_parameter {
+    name     = "id"
+    required = true
+    type     = "string"
+  }
+}
+
+resource "azurerm_api_management_api_operation" "op_staticdata_getunittypesbysubcategory" {
+  operation_id        = "GetUnitTypesBySubcategory"
+  api_name            = azurerm_api_management_api.staticdata.name
+  api_management_name = azurerm_api_management.main.name
+  resource_group_name = var.rg_name
+  display_name        = "GetUnitTypesBySubcategory"
+  method              = "GET"
+  url_template        = "/unit-types/subcategory/{subcategoryId}"
+  depends_on          = [azurerm_api_management_api_policy.staticdata]
+
+  template_parameter {
+    name     = "subcategoryId"
+    required = true
+    type     = "string"
+  }
+}
+
+resource "azurerm_api_management_api_operation" "op_staticdata_createunittype" {
+  operation_id        = "CreateUnitType"
+  api_name            = azurerm_api_management_api.staticdata.name
+  api_management_name = azurerm_api_management.main.name
+  resource_group_name = var.rg_name
+  display_name        = "CreateUnitType"
+  method              = "POST"
+  url_template        = "/unit-types"
+  depends_on          = [azurerm_api_management_api_policy.staticdata]
+}
+
+resource "azurerm_api_management_api_operation_policy" "pol_staticdata_createunittype" {
+  api_name            = azurerm_api_management_api_operation.op_staticdata_createunittype.api_name
+  api_management_name = azurerm_api_management_api_operation.op_staticdata_createunittype.api_management_name
+  resource_group_name = azurerm_api_management_api_operation.op_staticdata_createunittype.resource_group_name
+  operation_id        = azurerm_api_management_api_operation.op_staticdata_createunittype.operation_id
+  xml_content         = <<XML
+<policies>
+    <inbound>
+        <base />
+        <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized. Access token is missing or invalid.">
+            <issuer-signing-keys>
+                <key>{{jwt-secret}}</key>
+            </issuer-signing-keys>
+            <audiences>
+                <audience>stayhere-mvp</audience>
+            </audiences>
+            <issuers>
+                <issuer>stayhere-auth-service</issuer>
+            </issuers>
+        </validate-jwt>
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>
+XML
+}
+
+resource "azurerm_api_management_api_operation" "op_staticdata_updateunittype" {
+  operation_id        = "UpdateUnitType"
+  api_name            = azurerm_api_management_api.staticdata.name
+  api_management_name = azurerm_api_management.main.name
+  resource_group_name = var.rg_name
+  display_name        = "UpdateUnitType"
+  method              = "PUT"
+  url_template        = "/unit-types/{id}"
+  depends_on          = [azurerm_api_management_api_policy.staticdata]
+
+  template_parameter {
+    name     = "id"
+    required = true
+    type     = "string"
+  }
+}
+
+resource "azurerm_api_management_api_operation_policy" "pol_staticdata_updateunittype" {
+  api_name            = azurerm_api_management_api_operation.op_staticdata_updateunittype.api_name
+  api_management_name = azurerm_api_management_api_operation.op_staticdata_updateunittype.api_management_name
+  resource_group_name = azurerm_api_management_api_operation.op_staticdata_updateunittype.resource_group_name
+  operation_id        = azurerm_api_management_api_operation.op_staticdata_updateunittype.operation_id
+  xml_content         = <<XML
+<policies>
+    <inbound>
+        <base />
+        <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized. Access token is missing or invalid.">
+            <issuer-signing-keys>
+                <key>{{jwt-secret}}</key>
+            </issuer-signing-keys>
+            <audiences>
+                <audience>stayhere-mvp</audience>
+            </audiences>
+            <issuers>
+                <issuer>stayhere-auth-service</issuer>
+            </issuers>
+        </validate-jwt>
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>
+XML
+}
+
+resource "azurerm_api_management_api_operation" "op_staticdata_deleteunittype" {
+  operation_id        = "DeleteUnitType"
+  api_name            = azurerm_api_management_api.staticdata.name
+  api_management_name = azurerm_api_management.main.name
+  resource_group_name = var.rg_name
+  display_name        = "DeleteUnitType"
+  method              = "DELETE"
+  url_template        = "/unit-types/{id}"
+  depends_on          = [azurerm_api_management_api_policy.staticdata]
+
+  template_parameter {
+    name     = "id"
+    required = true
+    type     = "string"
+  }
+}
+
+resource "azurerm_api_management_api_operation_policy" "pol_staticdata_deleteunittype" {
+  api_name            = azurerm_api_management_api_operation.op_staticdata_deleteunittype.api_name
+  api_management_name = azurerm_api_management_api_operation.op_staticdata_deleteunittype.api_management_name
+  resource_group_name = azurerm_api_management_api_operation.op_staticdata_deleteunittype.resource_group_name
+  operation_id        = azurerm_api_management_api_operation.op_staticdata_deleteunittype.operation_id
+  xml_content         = <<XML
+<policies>
+    <inbound>
+        <base />
+        <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized. Access token is missing or invalid.">
+            <issuer-signing-keys>
+                <key>{{jwt-secret}}</key>
+            </issuer-signing-keys>
+            <audiences>
+                <audience>stayhere-mvp</audience>
+            </audiences>
+            <issuers>
+                <issuer>stayhere-auth-service</issuer>
+            </issuers>
+        </validate-jwt>
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>
+XML
+}
+
+resource "azurerm_api_management_api_operation" "op_staticdata_gettaxonomy" {
+  operation_id        = "GetTaxonomy"
+  api_name            = azurerm_api_management_api.staticdata.name
+  api_management_name = azurerm_api_management.main.name
+  resource_group_name = var.rg_name
+  display_name        = "GetTaxonomy"
+  method              = "GET"
+  url_template        = "/taxonomy"
+  depends_on          = [azurerm_api_management_api_policy.staticdata]
+}
+
+resource "azurerm_api_management_api_operation" "op_staticdata_getalltaxonomy" {
+  operation_id        = "GetAllTaxonomy"
+  api_name            = azurerm_api_management_api.staticdata.name
+  api_management_name = azurerm_api_management.main.name
+  resource_group_name = var.rg_name
+  display_name        = "GetAllTaxonomy"
+  method              = "GET"
+  url_template        = "/taxonomy/all"
+  depends_on          = [azurerm_api_management_api_policy.staticdata]
+}
+
+resource "azurerm_api_management_api_operation_policy" "pol_staticdata_getalltaxonomy" {
+  api_name            = azurerm_api_management_api_operation.op_staticdata_getalltaxonomy.api_name
+  api_management_name = azurerm_api_management_api_operation.op_staticdata_getalltaxonomy.api_management_name
+  resource_group_name = azurerm_api_management_api_operation.op_staticdata_getalltaxonomy.resource_group_name
+  operation_id        = azurerm_api_management_api_operation.op_staticdata_getalltaxonomy.operation_id
+  xml_content         = <<XML
+<policies>
+    <inbound>
+        <base />
+        <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized. Access token is missing or invalid.">
+            <issuer-signing-keys>
+                <key>{{jwt-secret}}</key>
+            </issuer-signing-keys>
+            <audiences>
+                <audience>stayhere-mvp</audience>
+            </audiences>
+            <issuers>
+                <issuer>stayhere-auth-service</issuer>
+            </issuers>
+        </validate-jwt>
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>
+XML
+}

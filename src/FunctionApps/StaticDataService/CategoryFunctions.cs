@@ -17,6 +17,7 @@ public class CategoryFunctions
 {
     private readonly ICategoryService _categoryService;
     private readonly ISubcategoryService _subcategoryService;
+    private readonly IUnitTypeService _unitTypeService;
     private readonly IRoleDefinitionService _roleService;
     private readonly IUserTypeDefinitionService _userTypeService;
     private readonly ILogger<CategoryFunctions> _logger;
@@ -25,6 +26,7 @@ public class CategoryFunctions
     public CategoryFunctions(
         ICategoryService categoryService,
         ISubcategoryService subcategoryService,
+        IUnitTypeService unitTypeService,
         IRoleDefinitionService roleService,
         IUserTypeDefinitionService userTypeService,
         ILogger<CategoryFunctions> logger,
@@ -32,6 +34,7 @@ public class CategoryFunctions
     {
         _categoryService = categoryService;
         _subcategoryService = subcategoryService;
+        _unitTypeService = unitTypeService;
         _roleService = roleService;
         _userTypeService = userTypeService;
         _logger = logger;
@@ -125,6 +128,10 @@ public class CategoryFunctions
         {
             return await CreateErrorResponse(req, HttpStatusCode.BadRequest, "Invalid JSON format");
         }
+        catch (ArgumentException ex)
+        {
+            return await CreateErrorResponse(req, HttpStatusCode.BadRequest, ex.Message);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating category");
@@ -160,6 +167,10 @@ public class CategoryFunctions
         {
             return await CreateErrorResponse(req, HttpStatusCode.BadRequest, "Invalid JSON format");
         }
+        catch (ArgumentException ex)
+        {
+            return await CreateErrorResponse(req, HttpStatusCode.BadRequest, ex.Message);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error updating category {Id}", id);
@@ -182,7 +193,7 @@ public class CategoryFunctions
             if (!deleted)
                 return await CreateErrorResponse(req, HttpStatusCode.NotFound, "Category not found");
 
-            return await CreateJsonResponse(req, HttpStatusCode.OK, new { message = "Deactivated successfully" });
+            return await CreateJsonResponse(req, HttpStatusCode.OK, new { message = "Deleted (soft) along with its subcategories and unit types" });
         }
         catch (Exception ex)
         {
@@ -335,18 +346,16 @@ public class CategoryFunctions
             if (request == null || string.IsNullOrWhiteSpace(request.Name))
                 return await CreateErrorResponse(req, HttpStatusCode.BadRequest, "Name is required");
 
-            if (string.IsNullOrWhiteSpace(request.Country))
-                return await CreateErrorResponse(req, HttpStatusCode.BadRequest, "Country is required");
-
-            if (string.IsNullOrWhiteSpace(request.City))
-                return await CreateErrorResponse(req, HttpStatusCode.BadRequest, "City is required");
-
             var subcategory = await _subcategoryService.CreateSubcategoryAsync(request);
             return await CreateJsonResponse(req, HttpStatusCode.Created, subcategory);
         }
         catch (JsonException)
         {
             return await CreateErrorResponse(req, HttpStatusCode.BadRequest, "Invalid JSON format");
+        }
+        catch (ArgumentException ex)
+        {
+            return await CreateErrorResponse(req, HttpStatusCode.BadRequest, ex.Message);
         }
         catch (Exception ex)
         {
@@ -383,6 +392,10 @@ public class CategoryFunctions
         {
             return await CreateErrorResponse(req, HttpStatusCode.BadRequest, "Invalid JSON format");
         }
+        catch (ArgumentException ex)
+        {
+            return await CreateErrorResponse(req, HttpStatusCode.BadRequest, ex.Message);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error updating subcategory {Id}", id);
@@ -405,12 +418,227 @@ public class CategoryFunctions
             if (!deleted)
                 return await CreateErrorResponse(req, HttpStatusCode.NotFound, "Subcategory not found");
 
-            return await CreateJsonResponse(req, HttpStatusCode.OK, new { message = "Deactivated successfully" });
+            return await CreateJsonResponse(req, HttpStatusCode.OK, new { message = "Deleted (soft) along with its unit types" });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error deleting subcategory {Id}", id);
             return await CreateErrorResponse(req, HttpStatusCode.InternalServerError, "Failed to delete subcategory");
+        }
+    }
+
+    // ── Unit types ─────────────────────────────────────────────────────────────
+
+    [Function("GetUnitTypes")]
+    [AllowAnonymous]
+    [OpenApiOperation(operationId: "GetUnitTypes", tags: new[] { "UnitTypes" }, Summary = "Get active unit types")]
+    [OpenApiResponseWithBody(statusCode: HttpStatusCode.OK, contentType: "application/json", bodyType: typeof(List<UnitTypeDto>))]
+    public async Task<HttpResponseData> GetUnitTypes(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "unit-types")] HttpRequestData req)
+    {
+        try
+        {
+            return await CreateJsonResponse(req, HttpStatusCode.OK, await _unitTypeService.GetActiveUnitTypesAsync());
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting unit types");
+            return await CreateErrorResponse(req, HttpStatusCode.InternalServerError, "Failed to retrieve unit types");
+        }
+    }
+
+    [Function("GetAllUnitTypes")]
+    [Authorize("Admin")]
+    [OpenApiOperation(operationId: "GetAllUnitTypes", tags: new[] { "UnitTypes" }, Summary = "Get all unit types including inactive")]
+    [OpenApiResponseWithBody(statusCode: HttpStatusCode.OK, contentType: "application/json", bodyType: typeof(List<UnitTypeDto>))]
+    public async Task<HttpResponseData> GetAllUnitTypes(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "unit-types/all")] HttpRequestData req)
+    {
+        try
+        {
+            return await CreateJsonResponse(req, HttpStatusCode.OK, await _unitTypeService.GetAllUnitTypesAsync());
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting all unit types");
+            return await CreateErrorResponse(req, HttpStatusCode.InternalServerError, "Failed to retrieve unit types");
+        }
+    }
+
+    [Function("GetUnitTypeById")]
+    [AllowAnonymous]
+    [OpenApiOperation(operationId: "GetUnitTypeById", tags: new[] { "UnitTypes" }, Summary = "Get unit type by ID")]
+    [OpenApiParameter(name: "id", In = ParameterLocation.Path, Required = true, Type = typeof(Guid))]
+    [OpenApiResponseWithBody(statusCode: HttpStatusCode.OK, contentType: "application/json", bodyType: typeof(UnitTypeDto))]
+    public async Task<HttpResponseData> GetUnitTypeById(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "unit-types/{id:guid}")] HttpRequestData req,
+        Guid id)
+    {
+        try
+        {
+            var unitType = await _unitTypeService.GetUnitTypeByIdAsync(id);
+            return unitType == null
+                ? await CreateErrorResponse(req, HttpStatusCode.NotFound, "Unit type not found")
+                : await CreateJsonResponse(req, HttpStatusCode.OK, unitType);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting unit type {Id}", id);
+            return await CreateErrorResponse(req, HttpStatusCode.InternalServerError, "Failed to retrieve unit type");
+        }
+    }
+
+    [Function("GetUnitTypesBySubcategory")]
+    [AllowAnonymous]
+    [OpenApiOperation(operationId: "GetUnitTypesBySubcategory", tags: new[] { "UnitTypes" }, Summary = "Get active unit types for a subcategory")]
+    [OpenApiParameter(name: "subcategoryId", In = ParameterLocation.Path, Required = true, Type = typeof(Guid))]
+    [OpenApiResponseWithBody(statusCode: HttpStatusCode.OK, contentType: "application/json", bodyType: typeof(List<UnitTypeDto>))]
+    public async Task<HttpResponseData> GetUnitTypesBySubcategory(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "unit-types/subcategory/{subcategoryId:guid}")] HttpRequestData req,
+        Guid subcategoryId)
+    {
+        try
+        {
+            return await CreateJsonResponse(req, HttpStatusCode.OK, await _unitTypeService.GetUnitTypesBySubcategoryIdAsync(subcategoryId));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting unit types for subcategory {SubcategoryId}", subcategoryId);
+            return await CreateErrorResponse(req, HttpStatusCode.InternalServerError, "Failed to retrieve unit types");
+        }
+    }
+
+    [Function("CreateUnitType")]
+    [Authorize("Admin")]
+    [OpenApiOperation(operationId: "CreateUnitType", tags: new[] { "UnitTypes" }, Summary = "Create unit type")]
+    [OpenApiRequestBody(contentType: "application/json", bodyType: typeof(CreateUnitTypeRequest), Required = true)]
+    [OpenApiResponseWithBody(statusCode: HttpStatusCode.Created, contentType: "application/json", bodyType: typeof(UnitTypeDto))]
+    public async Task<HttpResponseData> CreateUnitType(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "unit-types")] HttpRequestData req)
+    {
+        try
+        {
+            var body = await new StreamReader(req.Body).ReadToEndAsync();
+            var request = JsonSerializer.Deserialize<CreateUnitTypeRequest>(body, JsonOptions);
+
+            if (request == null || string.IsNullOrWhiteSpace(request.Name))
+                return await CreateErrorResponse(req, HttpStatusCode.BadRequest, "Name is required");
+            if (request.SubcategoryId == Guid.Empty)
+                return await CreateErrorResponse(req, HttpStatusCode.BadRequest, "SubcategoryId is required");
+
+            var unitType = await _unitTypeService.CreateUnitTypeAsync(request);
+            return await CreateJsonResponse(req, HttpStatusCode.Created, unitType);
+        }
+        catch (JsonException)
+        {
+            return await CreateErrorResponse(req, HttpStatusCode.BadRequest, "Invalid JSON format");
+        }
+        catch (ArgumentException ex)
+        {
+            return await CreateErrorResponse(req, HttpStatusCode.BadRequest, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error creating unit type");
+            return await CreateErrorResponse(req, HttpStatusCode.InternalServerError, "Failed to create unit type");
+        }
+    }
+
+    [Function("UpdateUnitType")]
+    [Authorize("Admin")]
+    [OpenApiOperation(operationId: "UpdateUnitType", tags: new[] { "UnitTypes" }, Summary = "Update unit type")]
+    [OpenApiParameter(name: "id", In = ParameterLocation.Path, Required = true, Type = typeof(Guid))]
+    [OpenApiRequestBody(contentType: "application/json", bodyType: typeof(UpdateUnitTypeRequest), Required = true)]
+    [OpenApiResponseWithBody(statusCode: HttpStatusCode.OK, contentType: "application/json", bodyType: typeof(UnitTypeDto))]
+    public async Task<HttpResponseData> UpdateUnitType(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "put", Route = "unit-types/{id:guid}")] HttpRequestData req,
+        Guid id)
+    {
+        try
+        {
+            var body = await new StreamReader(req.Body).ReadToEndAsync();
+            var request = JsonSerializer.Deserialize<UpdateUnitTypeRequest>(body, JsonOptions);
+            if (request == null)
+                return await CreateErrorResponse(req, HttpStatusCode.BadRequest, "Invalid request body");
+
+            var unitType = await _unitTypeService.UpdateUnitTypeAsync(id, request);
+            return unitType == null
+                ? await CreateErrorResponse(req, HttpStatusCode.NotFound, "Unit type not found")
+                : await CreateJsonResponse(req, HttpStatusCode.OK, unitType);
+        }
+        catch (JsonException)
+        {
+            return await CreateErrorResponse(req, HttpStatusCode.BadRequest, "Invalid JSON format");
+        }
+        catch (ArgumentException ex)
+        {
+            return await CreateErrorResponse(req, HttpStatusCode.BadRequest, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error updating unit type {Id}", id);
+            return await CreateErrorResponse(req, HttpStatusCode.InternalServerError, "Failed to update unit type");
+        }
+    }
+
+    [Function("DeleteUnitType")]
+    [Authorize("Admin")]
+    [OpenApiOperation(operationId: "DeleteUnitType", tags: new[] { "UnitTypes" }, Summary = "Soft-delete unit type")]
+    [OpenApiParameter(name: "id", In = ParameterLocation.Path, Required = true, Type = typeof(Guid))]
+    [OpenApiResponseWithBody(statusCode: HttpStatusCode.OK, contentType: "application/json", bodyType: typeof(object))]
+    public async Task<HttpResponseData> DeleteUnitType(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "delete", Route = "unit-types/{id:guid}")] HttpRequestData req,
+        Guid id)
+    {
+        try
+        {
+            var deleted = await _unitTypeService.DeleteUnitTypeAsync(id);
+            return deleted
+                ? await CreateJsonResponse(req, HttpStatusCode.OK, new { message = "Deleted (soft)" })
+                : await CreateErrorResponse(req, HttpStatusCode.NotFound, "Unit type not found");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting unit type {Id}", id);
+            return await CreateErrorResponse(req, HttpStatusCode.InternalServerError, "Failed to delete unit type");
+        }
+    }
+
+    // ── Taxonomy tree ──────────────────────────────────────────────────────────
+
+    [Function("GetTaxonomy")]
+    [AllowAnonymous]
+    [OpenApiOperation(operationId: "GetTaxonomy", tags: new[] { "Categories" }, Summary = "Active Category → Subcategory → UnitType tree")]
+    [OpenApiResponseWithBody(statusCode: HttpStatusCode.OK, contentType: "application/json", bodyType: typeof(List<TaxonomyCategoryDto>))]
+    public async Task<HttpResponseData> GetTaxonomy(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "taxonomy")] HttpRequestData req)
+    {
+        try
+        {
+            return await CreateJsonResponse(req, HttpStatusCode.OK, await _unitTypeService.GetTaxonomyTreeAsync(activeOnly: true));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting taxonomy");
+            return await CreateErrorResponse(req, HttpStatusCode.InternalServerError, "Failed to retrieve taxonomy");
+        }
+    }
+
+    [Function("GetAllTaxonomy")]
+    [Authorize("Admin")]
+    [OpenApiOperation(operationId: "GetAllTaxonomy", tags: new[] { "Categories" }, Summary = "Full tree including inactive (not deleted) nodes")]
+    [OpenApiResponseWithBody(statusCode: HttpStatusCode.OK, contentType: "application/json", bodyType: typeof(List<TaxonomyCategoryDto>))]
+    public async Task<HttpResponseData> GetAllTaxonomy(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "taxonomy/all")] HttpRequestData req)
+    {
+        try
+        {
+            return await CreateJsonResponse(req, HttpStatusCode.OK, await _unitTypeService.GetTaxonomyTreeAsync(activeOnly: false));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting full taxonomy");
+            return await CreateErrorResponse(req, HttpStatusCode.InternalServerError, "Failed to retrieve taxonomy");
         }
     }
 
@@ -460,6 +688,10 @@ public class CategoryFunctions
         {
             return await CreateErrorResponse(req, HttpStatusCode.BadRequest, "Invalid JSON format");
         }
+        catch (ArgumentException ex)
+        {
+            return await CreateErrorResponse(req, HttpStatusCode.BadRequest, ex.Message);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating user role");
@@ -488,6 +720,10 @@ public class CategoryFunctions
         catch (JsonException)
         {
             return await CreateErrorResponse(req, HttpStatusCode.BadRequest, "Invalid JSON format");
+        }
+        catch (ArgumentException ex)
+        {
+            return await CreateErrorResponse(req, HttpStatusCode.BadRequest, ex.Message);
         }
         catch (Exception ex)
         {

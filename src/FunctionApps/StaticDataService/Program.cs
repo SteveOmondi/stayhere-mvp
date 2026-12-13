@@ -30,11 +30,13 @@ var host = new HostBuilder()
 
         services.AddScoped<ICategoryRepository, EfCategoryRepository>();
         services.AddScoped<ISubcategoryRepository, EfSubcategoryRepository>();
+        services.AddScoped<IUnitTypeRepository, EfUnitTypeRepository>();
         services.AddScoped<IRoleDefinitionRepository, EfRoleDefinitionRepository>();
         services.AddScoped<IUserTypeDefinitionRepository, EfUserTypeDefinitionRepository>();
 
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<ISubcategoryService, SubcategoryService>();
+        services.AddScoped<IUnitTypeService, UnitTypeService>();
         services.AddScoped<IRoleDefinitionService, RoleDefinitionService>();
         services.AddScoped<IUserTypeDefinitionService, UserTypeDefinitionService>();
         services.AddSingleton<IFurnitureCatalogService, FurnitureCatalogService>();

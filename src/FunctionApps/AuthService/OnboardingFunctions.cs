@@ -9,6 +9,7 @@ using StayHere.Application.Authentication.Models;
 using Microsoft.Azure.WebJobs.Extensions.OpenApi.Core.Attributes;
 using Microsoft.OpenApi.Models;
 using StayHere.Shared.Attributes;
+using StayHere.Shared.Middleware;
 
 namespace StayHere.AuthService.Functions;
 
@@ -43,10 +44,17 @@ public class OnboardingFunctions
 
             if (request == null) return req.CreateResponse(HttpStatusCode.BadRequest);
 
-            var response = await _onboardingService.OnboardUserAsync(request);
+            var (callerUserId, callerIsAdmin) = req.FunctionContext.GetCaller();
+            var response = await _onboardingService.OnboardUserAsync(request, callerUserId, callerIsAdmin);
             var res = req.CreateResponse(HttpStatusCode.OK);
             res.Headers.Add("Content-Type", "application/json; charset=utf-8");
             await res.WriteStringAsync(JsonSerializer.Serialize(response, JsonOptions));
+            return res;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            var res = req.CreateResponse(HttpStatusCode.Forbidden);
+            await res.WriteStringAsync(ex.Message);
             return res;
         }
         catch (Exception ex)

@@ -40,6 +40,12 @@ public class PropertyTerms
     public string? Currency { get; set; } = "KES";
 
     // Payment details
+    // Deprecated: superseded by the platform-wide M-Pesa paybill + the listing's own
+    // ListingCode (used directly as the AccountReference/BillRefNumber - see
+    // StkPushFunctions/C2bFunctions). Columns kept (nullable, unused by new requests)
+    // rather than migrated/dropped, since existing rows may still reference them and no
+    // backfill/rename was wanted for this change. PropertyTermsFunctions no longer
+    // persists owner-supplied values into these three fields.
     public string? MpesaPaybill { get; set; }
     public string? MpesaTill { get; set; }
     public string? MpesaAccountNumber { get; set; }

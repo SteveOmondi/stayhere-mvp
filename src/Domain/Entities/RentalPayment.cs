@@ -95,6 +95,27 @@ public class RentalPayment
     public DateTime InitiatedAt { get; set; }
     public DateTime? ConfirmedAt { get; set; }
 
+    // ── Resolved routing (denormalized for reconciliation reporting) ──────────
+    /// <summary>Listing this payment was routed to, resolved at confirmation time from
+    /// Application.ListingId / ShortStayBooking.ListingId. Denormalized so reconciliation
+    /// queries don't need to join through either entity, and so it survives the listing
+    /// later being soft-deleted.</summary>
+    public Guid? ListingId { get; set; }
+
+    /// <summary>Snapshot of the listing's code at the time of this payment. A listing's
+    /// code never changes post-creation, so this is effectively permanent, but storing it
+    /// avoids a join purely for display in reconciliation lists.</summary>
+    public string? ListingCode { get; set; }
+
+    /// <summary>PropertyOwner credited for this payment, resolved at confirmation time.
+    /// Used directly by WalletCreditHelper instead of re-resolving through Listing.OwnerId.</summary>
+    public Guid? OwnerId { get; set; }
+
+    /// <summary>The exact AccountReference we generated and sent to Safaricom for an STK
+    /// push (not applicable to C2B, where BillRefNumber above already records whatever the
+    /// payer actually typed).</summary>
+    public string? AccountReferenceSent { get; set; }
+
     // Navigation
     public TenantApplication? Application { get; set; }
     public ShortStayBooking? ShortStayBooking { get; set; }

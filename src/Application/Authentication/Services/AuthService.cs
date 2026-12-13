@@ -1,5 +1,6 @@
 using StayHere.Application.Authentication.Models;
 using StayHere.Application.Common.Interfaces;
+using StayHere.Application.Onboarding.Services;
 using Microsoft.Extensions.Logging;
 using StayHere.Domain.Entities;
 using StayHere.Domain.Repositories;
@@ -14,6 +15,7 @@ public class AuthService : IAuthService
     private readonly IPropertyOwnerRepository _propertyOwnerRepository;
     private readonly ICustomerRepository _customerRepository;
     private readonly IWalletRepository _walletRepository;
+    private readonly IOnboardingService _onboardingService;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(
@@ -23,6 +25,7 @@ public class AuthService : IAuthService
         IPropertyOwnerRepository propertyOwnerRepository,
         ICustomerRepository customerRepository,
         IWalletRepository walletRepository,
+        IOnboardingService onboardingService,
         ILogger<AuthService> logger)
     {
         _identityService = identityService;
@@ -31,6 +34,7 @@ public class AuthService : IAuthService
         _propertyOwnerRepository = propertyOwnerRepository;
         _customerRepository = customerRepository;
         _walletRepository = walletRepository;
+        _onboardingService = onboardingService;
         _logger = logger;
     }
 
@@ -196,8 +200,11 @@ public class AuthService : IAuthService
         return profiles;
     }
 
-    public async Task<bool> UpdateProfileAsync(UpdateProfileRequest request)
+    public async Task<bool> UpdateProfileAsync(UpdateProfileRequest request, Guid? callerUserId, bool callerIsAdmin)
     {
+        if (!callerIsAdmin && callerUserId != request.UserId)
+            throw new UnauthorizedAccessException("You can only update your own profile.");
+
         var user = await _userRepository.GetByIdAsync(request.UserId);
         if (user == null) return false;
 
@@ -235,83 +242,28 @@ public class AuthService : IAuthService
             user.FullName = request.FullName;
         }
 
-        // Handle Role Assignment
+        // Roles are additive: a user can hold Tenant + PropertyOwner + Admin + ... at the same time.
+        UserRole? addedRole = null;
         if (!string.IsNullOrEmpty(request.Role))
         {
-            if (Enum.TryParse<UserRole>(request.Role, true, out var selectedRole))
+            if (!Enum.TryParse<UserRole>(request.Role, true, out var selectedRole))
+                throw new ArgumentException($"Invalid role: {request.Role}");
+
+            OnboardingService.EnsureCanGrantRole(selectedRole, user.Id, callerUserId, callerIsAdmin);
+            if (!user.Roles.Contains(selectedRole))
             {
-                if (!user.Roles.Contains(selectedRole))
-                {
-                    if (user.Roles.Count == 0)
-                    {
-                        // INITIAL ROLE: Allow direct assignment and profile creation
-                        _logger.LogInformation("Assigning initial role {Role} to user {UserId}", selectedRole, user.Id);
-                        user.Roles.Add(selectedRole);
-
-                        if (selectedRole == UserRole.Tenant)
-                        {
-                            var customer = await _customerRepository.GetByUserIdAsync(user.Id);
-                            if (customer == null)
-                            {
-                                await _customerRepository.AddAsync(new Customer
-                                {
-                                    Id = Guid.NewGuid(),
-                                    UserId = user.Id,
-                                    Email = user.Email,
-                                    DisplayName = user.FullName,
-                                    Phone = user.PhoneNumber,
-                                    CreatedAt = DateTime.UtcNow
-                                });
-                            }
-                        }
-                        else if (selectedRole == UserRole.PropertyOwner)
-                        {
-                            var owner = await _propertyOwnerRepository.GetByUserIdAsync(user.Id);
-                            if (owner == null)
-                            {
-                                // PropertyOwner.Id intentionally mirrors the auth User.Id (1:1 relationship,
-                                // no user can hold more than one PropertyOwner profile) so callers never need
-                                // to distinguish "user id" from "owner id" when hitting property/listing APIs.
-                                var ownerId = user.Id;
-                                var walletId = Guid.NewGuid();
-                                
-                                // Create Wallet First
-                                await _walletRepository.CreateAsync(new Wallet
-                                {
-                                    Id = walletId,
-                                    PropertyOwnerId = ownerId,
-                                    Balance = 0,
-                                    Currency = "KES",
-                                    CreatedAt = DateTime.UtcNow
-                                });
-
-                                // Create Owner
-                                await _propertyOwnerRepository.CreateAsync(new PropertyOwner
-                                {
-                                    Id = ownerId,
-                                    UserId = user.Id,
-                                    Email = user.Email,
-                                    FullName = user.FullName ?? string.Empty,
-                                    Phone = user.PhoneNumber ?? string.Empty,
-                                    WalletId = walletId,
-                                    CreatedAt = DateTime.UtcNow
-                                });
-                            }
-                        }
-                    }
-                    else
-                    {
-                        // UPGRADE REQUEST: User already has roles, log for admin review
-                        _logger.LogWarning("UPGRADE REQUEST: User {UserId} (Existing: {Roles}) wants to add {NewRole}", 
-                            user.Id, string.Join(",", user.Roles), selectedRole);
-                        // In a full implementation, we would create a record in an UpgradeRequests table here.
-                    }
-                }
+                _logger.LogInformation("Adding role {Role} to user {UserId} (existing: {Roles})",
+                    selectedRole, user.Id, string.Join(",", user.Roles));
+                user.Roles.Add(selectedRole);
+                addedRole = selectedRole;
             }
         }
 
         await _userRepository.UpdateAsync(user);
         
+        if (addedRole.HasValue)
+            await _onboardingService.EnsureProfileAsync(user, addedRole.Value, user.FullName, user.PhoneNumber, user.Email);
+
         // Also update existing profiles
         var existingCustomer = await _customerRepository.GetByUserIdAsync(user.Id);
         if (existingCustomer != null)

@@ -387,6 +387,7 @@ resource "azurerm_linux_function_app" "aiagent" {
     # Floor plan analysis (Claude -> Gemini -> Qwen fallback chain)
     "FloorPlan__ProviderOrder"       = var.floor_plan_provider_order
     "Anthropic__ApiKey"              = var.anthropic_api_key
+    "Anthropic__ChatModel"           = var.anthropic_chat_model
     "Anthropic__FloorPlanModel"      = var.anthropic_floor_plan_model
     "Google__FloorPlanModel"         = var.google_floor_plan_model
     "Groq__FloorPlanModel"           = var.groq_floor_plan_model
@@ -735,6 +736,11 @@ variable "anthropic_api_key" {
 variable "anthropic_floor_plan_model" {
   type    = string
   default = "claude-sonnet-5-5"
+}
+
+variable "anthropic_chat_model" {
+  type    = string
+  default = "claude-haiku-5-5"
 }
 
 variable "google_floor_plan_model" {

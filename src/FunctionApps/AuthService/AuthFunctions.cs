@@ -8,6 +8,7 @@ using System.Text.Json;
 using Microsoft.Azure.WebJobs.Extensions.OpenApi.Core.Attributes;
 using Microsoft.OpenApi.Models;
 using StayHere.Shared.Attributes;
+using StayHere.Shared.Middleware;
 
 namespace StayHere.AuthService.Functions;
 
@@ -182,12 +183,17 @@ public class AuthFunctions
                 return await CreateJsonResponse(req, new { Succeeded = false, Message = "Invalid request body." }, HttpStatusCode.BadRequest);
             }
 
-            var success = await _authService.UpdateProfileAsync(updateRequest);
+            var (callerUserId, callerIsAdmin) = req.FunctionContext.GetCaller();
+            var success = await _authService.UpdateProfileAsync(updateRequest, callerUserId, callerIsAdmin);
 
             return await CreateJsonResponse(
                 req,
                 new { Succeeded = success, Message = success ? "Profile updated successfully." : "Failed to update profile." },
                 success ? HttpStatusCode.OK : HttpStatusCode.BadRequest);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return await CreateJsonResponse(req, new { Succeeded = false, Message = ex.Message }, HttpStatusCode.Forbidden);
         }
         catch (Exception ex)
         {
